@@ -40,12 +40,22 @@ function showToast(msg: string, duration = 2200): void {
 }
 
 function updateTouchDeckState(phase: MachinePhase): void {
-  const canGrab = phase === 'IDLE' || phase === 'DROPPING';
+  const canGrab = phase === 'IDLE' || phase === 'DROPPING' || phase === 'CARRYING';
+  const canWinch = phase === 'IDLE' || phase === 'CARRYING';
   tBtnGrab.disabled = !canGrab;
-  tBtnUp.disabled = phase !== 'IDLE';
-  tBtnDown.disabled = phase !== 'IDLE';
+  tBtnGrab.classList.toggle('is-drop', phase === 'CARRYING');
+  tBtnUp.disabled = !canWinch;
+  tBtnDown.disabled = !canWinch;
   tGrabText.textContent =
-    phase === 'IDLE' ? 'GRAB' : phase === 'DROPPING' ? 'CLAMP' : phase === 'REVEAL' ? 'WON' : 'WAIT';
+    phase === 'IDLE'
+      ? 'GRAB'
+      : phase === 'DROPPING'
+        ? 'CLAMP'
+        : phase === 'CARRYING'
+          ? 'DROP'
+          : phase === 'REVEAL'
+            ? 'WON'
+            : 'WAIT';
 }
 
 const reveal = new PrizeRevealOverlay(

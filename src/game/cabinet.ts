@@ -43,7 +43,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
   const reticleTex = createTargetReticleTexture();
   const shadowTex = createContactShadowTexture();
   const floorTex = createFloorDepthTexture(mode);
-  const officialLogoTex = loadBrandLogoTexture('/myntra-logo-white.png');
+  const officialLogoTex = loadBrandLogoTexture('/myntra-logo-white.webp');
   disposables.push(brushedTex, reticleTex, shadowTex, floorTex, officialLogoTex);
 
   const w = CABINET.maxX - CABINET.minX;

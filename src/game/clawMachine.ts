@@ -70,6 +70,7 @@ export class ClawMachineApp {
   // Grab & slip state
   private pendingSlip = false;
   private slipTriggerCable = 1.8;
+  private droppedOverChute = false;
   private grabbedPrize: PrizeDef | null = null;
   private lastWin: WinRecord | null = null;
   private chuteWaitTimer = 0;
@@ -402,10 +403,24 @@ export class ClawMachineApp {
   public triggerGrab(): boolean {
     this.audio.unlock();
 
+    // Skill-stop: tapping CLAMP mid-descent closes prongs right at current height
     if (this.phase === 'DROPPING') {
       this.addTrauma(0.16);
       this.audio.playSolenoidClamp(true);
       this.setPhase('CLOSING');
+      return true;
+    }
+
+    // Full manual DROP: tapping DROP while carrying opens prongs immediately wherever player aimed
+    if (this.phase === 'CARRYING') {
+      this.audio.playSolenoidClamp(false);
+      this.addTrauma(0.12);
+      const overChute = this.clawX < CABINET.chuteWallX - 0.06;
+      this.droppedOverChute = overChute;
+      this.tmpVec.set(this.clawVx * 0.25, -0.45, this.clawVz * 0.25);
+      this.physics.releaseGrabbedCapsule(this.tmpVec, overChute);
+      this.grabbedPrize = null;
+      this.setPhase('RELEASING');
       return true;
     }
 
@@ -414,6 +429,9 @@ export class ClawMachineApp {
       if (!this.config.freePlay) return false;
       this.credits = 10;
     }
+
+    // If claw is parked over the left chute, gently nudge player to move over balls first
+    if (this.clawX < CABINET.chuteWallX + 0.15) return false;
 
     if (!this.config.freePlay) {
       this.credits -= 1;
@@ -593,6 +611,9 @@ export class ClawMachineApp {
     const prevVx = this.clawVx;
     const prevVz = this.clawVz;
     const prevCable = this.cableLength;
+    // Cable length at or below which held capsule & prongs safely clear the acrylic chute divider wall
+    const dividerClearCable = 1.32;
+    const chuteMinX = CABINET.chuteCenterX - 0.14;
 
     switch (this.phase) {
       case 'IDLE': {
@@ -606,15 +627,18 @@ export class ClawMachineApp {
         }
 
         const winchDir = this.remoteWinch !== 0 ? this.remoteWinch : this.localWinch;
+        const overChuteZone = this.clawX < CABINET.clawMinX - 0.02;
         const surfaceY = this.physics.samplePileSurfaceY(this.clawX, this.clawZ);
-        const maxManualCable = THREE.MathUtils.clamp(
-          CABINET.gantryY - Math.max(CABINET.floorY + 1.02, surfaceY + 0.54),
-          1.25,
-          CABINET.maxCableLength,
-        );
+        const maxManualCable = overChuteZone
+          ? dividerClearCable
+          : THREE.MathUtils.clamp(
+              CABINET.gantryY - Math.max(CABINET.floorY + 1.02, surfaceY + 0.54),
+              1.25,
+              CABINET.maxCableLength,
+            );
 
         if (winchDir !== 0) {
-          const manualSpeed = 1.9;
+          const manualSpeed = 1.95;
           this.cableLength = THREE.MathUtils.clamp(
             this.cableLength + winchDir * manualSpeed * dt,
             CABINET.minCableLength,
@@ -636,18 +660,15 @@ export class ClawMachineApp {
         this.clawVx += THREE.MathUtils.clamp(targetVx - this.clawVx, -step, step);
         this.clawVz += THREE.MathUtils.clamp(targetVz - this.clawVz, -step, step);
 
-        this.clawX = THREE.MathUtils.clamp(
-          this.clawX + this.clawVx * dt,
-          CABINET.clawMinX,
-          CABINET.clawMaxX,
-        );
+        const minX = this.cableLength <= dividerClearCable ? chuteMinX : CABINET.clawMinX;
+        this.clawX = THREE.MathUtils.clamp(this.clawX + this.clawVx * dt, minX, CABINET.clawMaxX);
         this.clawZ = THREE.MathUtils.clamp(
           this.clawZ + this.clawVz * dt,
           CABINET.clawMinZ,
           CABINET.clawMaxZ,
         );
 
-        if (this.clawX <= CABINET.clawMinX || this.clawX >= CABINET.clawMaxX) this.clawVx *= 0.2;
+        if (this.clawX <= minX || this.clawX >= CABINET.clawMaxX) this.clawVx *= 0.2;
         if (this.clawZ <= CABINET.clawMinZ || this.clawZ >= CABINET.clawMaxZ) this.clawVz *= 0.2;
 
         this.openAmount = THREE.MathUtils.lerp(this.openAmount, 0.88, dt * 7);
@@ -700,78 +721,88 @@ export class ClawMachineApp {
             this.pendingSlip = Math.random() < slipChance;
             this.slipTriggerCable = THREE.MathUtils.lerp(
               CABINET.minCableLength + 0.35,
-              this.cableLength - 0.35,
+              Math.max(CABINET.minCableLength + 0.45, this.cableLength - 0.35),
               Math.random(),
             );
+            // Hand 100% manual hoist, carry & drop control straight to the player!
+            this.setPhase('CARRYING');
           } else {
             this.grabbedPrize = null;
             this.pendingSlip = false;
-          }
-
-          this.setPhase('LIFTING');
-        }
-        break;
-      }
-
-      case 'LIFTING': {
-        this.clawVx *= 0.85;
-        this.clawVz *= 0.85;
-        const hasGrab = this.physics.getGrabbedCapsule() !== null;
-        const speed = hasGrab ? LIFT_SPEED * 0.86 : LIFT_SPEED * 1.15;
-        this.cableLength = Math.max(CABINET.minCableLength, this.cableLength - speed * dt);
-
-        if (hasGrab && this.pendingSlip && this.cableLength <= this.slipTriggerCable) {
-          this.pendingSlip = false;
-          this.tmpVec.set(this.swingVx * 0.5, -0.35, this.swingVz * 0.5);
-          this.physics.releaseGrabbedCapsule(this.tmpVec);
-          this.grabbedPrize = null;
-          this.openAmount = 0.28;
-          this.claw.setLedColor(0xff3355, 2.4);
-          this.slipFlashTimer = 1.2;
-          this.addTrauma(0.26);
-          this.audio.playSlip();
-          this.callbacks.onMiss?.('slipped');
-        }
-
-        if (this.cableLength <= CABINET.minCableLength + 0.01) {
-          this.cableLength = CABINET.minCableLength;
-          if (this.physics.getGrabbedCapsule()) {
-            this.setPhase('CARRYING');
-          } else {
-            if (this.slipFlashTimer <= 0) {
-              this.audio.playSlip();
-              this.callbacks.onMiss?.('empty');
-            }
-            this.setPhase('RETURNING');
+            this.audio.playSlip();
+            this.callbacks.onMiss?.('empty');
+            this.setPhase('IDLE');
           }
         }
         break;
       }
 
       case 'CARRYING': {
-        const dx = CABINET.chuteCenterX - this.clawX;
-        const dz = CABINET.chuteCenterZ - this.clawZ;
-        const dist = Math.hypot(dx, dz);
-
-        if (dist > 0.03) {
-          const desiredSpeed = Math.min(CARRY_SPEED, dist * 4.5);
-          const tvx = (dx / dist) * desiredSpeed;
-          const tvz = (dz / dist) * desiredSpeed;
-          const step = GANTRY_ACCEL * 0.65 * dt;
-          this.clawVx += THREE.MathUtils.clamp(tvx - this.clawVx, -step, step);
-          this.clawVz += THREE.MathUtils.clamp(tvz - this.clawVz, -step, step);
-          this.clawX += this.clawVx * dt;
-          this.clawZ += this.clawVz * dt;
-        } else {
-          this.clawVx *= 0.6;
-          this.clawVz *= 0.6;
-          if (this.phaseTime > 0.22) {
-            this.audio.playSolenoidClamp(false);
-            this.tmpVec.set(0, -0.5, 0);
-            this.physics.releaseGrabbedCapsule(this.tmpVec, true);
-            this.setPhase('RELEASING');
-          }
+        // Full player control: Joystick (X/Z) + UP/DOWN winch + manual DROP button!
+        let ix = Math.abs(this.remoteX) > 0.05 ? this.remoteX : this.inputX;
+        let iz = Math.abs(this.remoteZ) > 0.05 ? this.remoteZ : this.inputZ;
+        const mag = Math.hypot(ix, iz);
+        if (mag > 1) {
+          ix /= mag;
+          iz /= mag;
         }
+
+        const winchDir = this.remoteWinch !== 0 ? this.remoteWinch : this.localWinch;
+        const overChuteZone = this.clawX < CABINET.clawMinX - 0.02;
+        const maxCarryCable = overChuteZone ? dividerClearCable : CABINET.maxCableLength;
+
+        if (winchDir !== 0) {
+          const hoistSpeed = winchDir < 0 ? LIFT_SPEED * 0.95 : 1.75;
+          this.cableLength = THREE.MathUtils.clamp(
+            this.cableLength + winchDir * hoistSpeed * dt,
+            CABINET.minCableLength,
+            maxCarryCable,
+          );
+        } else if (overChuteZone && this.cableLength > dividerClearCable) {
+          this.cableLength = THREE.MathUtils.lerp(this.cableLength, dividerClearCable, dt * 8);
+        }
+
+        // Realistic mid-hoist slip if admin grip strength < 100% and grab was off-center
+        if (
+          this.physics.getGrabbedCapsule() &&
+          this.pendingSlip &&
+          winchDir < 0 &&
+          this.cableLength <= this.slipTriggerCable
+        ) {
+          this.pendingSlip = false;
+          this.tmpVec.set(this.swingVx * 0.5, -0.35, this.swingVz * 0.5);
+          this.physics.releaseGrabbedCapsule(this.tmpVec);
+          this.grabbedPrize = null;
+          this.openAmount = 0.35;
+          this.claw.setLedColor(0xff3355, 2.4);
+          this.slipFlashTimer = 1.2;
+          this.addTrauma(0.26);
+          this.audio.playSlip();
+          this.callbacks.onMiss?.('slipped');
+          this.setPhase('IDLE');
+          break;
+        }
+
+        const carrySpeed = this.cableLength > dividerClearCable ? CARRY_SPEED * 0.78 : CARRY_SPEED;
+        const targetVx = ix * carrySpeed;
+        const targetVz = iz * carrySpeed;
+        const step = GANTRY_ACCEL * 0.75 * dt;
+        this.clawVx += THREE.MathUtils.clamp(targetVx - this.clawVx, -step, step);
+        this.clawVz += THREE.MathUtils.clamp(targetVz - this.clawVz, -step, step);
+
+        // Unlock left travel across the acrylic divider once player hoists ball above divider height!
+        const minX = this.cableLength <= dividerClearCable ? chuteMinX : CABINET.clawMinX;
+        this.clawX = THREE.MathUtils.clamp(this.clawX + this.clawVx * dt, minX, CABINET.clawMaxX);
+        this.clawZ = THREE.MathUtils.clamp(
+          this.clawZ + this.clawVz * dt,
+          CABINET.clawMinZ,
+          CABINET.clawMaxZ,
+        );
+
+        if (this.clawX <= minX || this.clawX >= CABINET.clawMaxX) this.clawVx *= 0.25;
+        if (this.clawZ <= CABINET.clawMinZ || this.clawZ >= CABINET.clawMaxZ) this.clawVz *= 0.25;
+
+        this.openAmount = THREE.MathUtils.lerp(this.openAmount, 0.04, dt * 10);
         break;
       }
 
@@ -779,9 +810,13 @@ export class ClawMachineApp {
         this.clawVx *= 0.8;
         this.clawVz *= 0.8;
         this.openAmount = THREE.MathUtils.lerp(this.openAmount, 0.92, dt * 11);
-        if (this.phaseTime >= 0.35) {
-          this.chuteWaitTimer = 0;
-          this.setPhase('CHUTE_WAIT');
+        if (this.phaseTime >= 0.32) {
+          if (this.droppedOverChute) {
+            this.chuteWaitTimer = 0;
+            this.setPhase('CHUTE_WAIT');
+          } else {
+            this.setPhase('IDLE');
+          }
         }
         break;
       }
@@ -794,7 +829,7 @@ export class ClawMachineApp {
           this.physics.clearWinEligibility();
           this.audio.playSlip();
           this.callbacks.onMiss?.('slipped');
-          this.setPhase('RETURNING');
+          this.setPhase('IDLE');
         }
         break;
       }
@@ -843,15 +878,17 @@ export class ClawMachineApp {
     this.swingX = THREE.MathUtils.clamp(this.swingX + this.swingVx * dt, -0.28, 0.28);
     this.swingZ = THREE.MathUtils.clamp(this.swingZ + this.swingVz * dt, -0.28, 0.28);
 
-    // Wall-aware pendulum sway clamp
-    const isPitPhase =
-      this.phase === 'IDLE' || this.phase === 'DROPPING' || this.phase === 'CLOSING' || this.phase === 'LIFTING';
-    if (isPitPhase) {
+    // Wall-aware pendulum sway clamp (respects acrylic divider when low, outer walls when high)
+    const isActiveSteer =
+      this.phase === 'IDLE' || this.phase === 'DROPPING' || this.phase === 'CLOSING' || this.phase === 'CARRYING';
+    if (isActiveSteer) {
       const armLen = this.cableLength + 0.82;
       const prongMarginX = 0.43;
       const prongMarginZ = 0.47;
+      const leftBarrierX =
+        this.cableLength <= dividerClearCable ? CABINET.minX + 0.04 : CABINET.chuteWallX + 0.03;
       const maxSwingPosX = Math.max(0.02, (CABINET.maxX - prongMarginX - this.clawX) / armLen);
-      const maxSwingNegX = Math.max(0.02, (this.clawX - (CABINET.chuteWallX + 0.03 + prongMarginX)) / armLen);
+      const maxSwingNegX = Math.max(0.02, (this.clawX - (leftBarrierX + prongMarginX)) / armLen);
       if (this.swingX > maxSwingPosX) {
         this.swingX = maxSwingPosX;
         this.swingVx = Math.min(0, this.swingVx);
@@ -923,7 +960,7 @@ export class ClawMachineApp {
       proximity01,
     );
 
-    const reticleVisible = this.phase === 'IDLE' || this.phase === 'DROPPING';
+    const reticleVisible = this.phase === 'IDLE' || this.phase === 'DROPPING' || this.phase === 'CARRYING';
     this.cabinet.targetReticle.visible = reticleVisible;
     if (reticleVisible) {
       this.cabinet.targetReticle.position.set(this.clawX, surfY + 0.032, this.clawZ);

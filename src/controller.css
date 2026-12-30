@@ -269,6 +269,10 @@ button {
   transition: transform 0.1s ease, filter 0.16s ease;
 }
 
+.big-grab.is-drop {
+  background: linear-gradient(180deg, #ff7a35 0%, #ea580c 100%);
+}
+
 .big-grab:active:not(:disabled) {
   transform: scale(0.93);
 }

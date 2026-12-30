@@ -290,7 +290,7 @@ async function compressCardImage(file: File): Promise<string | null> {
         const ctx = canvas.getContext('2d');
         if (!ctx) return resolve(null);
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', 0.82));
+        resolve(canvas.toDataURL('image/webp', 0.84));
       };
       img.onerror = () => resolve(null);
       img.src = String(reader.result);

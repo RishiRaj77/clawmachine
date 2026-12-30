@@ -27,7 +27,7 @@ export const PRIZES: readonly PrizeDef[] = [
     cardBgStart: '#160b1c',
     cardBgEnd: '#2c1535',
     icon: 'earbuds',
-    photoUrl: '/vouchers/earbuds.jpg',
+    photoUrl: '/vouchers/earbuds.webp',
     weight: 14,
   },
   {
@@ -41,7 +41,7 @@ export const PRIZES: readonly PrizeDef[] = [
     cardBgStart: '#1d101b',
     cardBgEnd: '#3b1d2e',
     icon: 'steamer',
-    photoUrl: '/vouchers/steamer.jpg',
+    photoUrl: '/vouchers/steamer.webp',
     weight: 14,
   },
   {
@@ -55,7 +55,7 @@ export const PRIZES: readonly PrizeDef[] = [
     cardBgStart: '#1b0f1f',
     cardBgEnd: '#36193b',
     icon: 'utensils',
-    photoUrl: '/vouchers/utensils.jpg',
+    photoUrl: '/vouchers/utensils.webp',
     weight: 15,
   },
   {
@@ -69,7 +69,7 @@ export const PRIZES: readonly PrizeDef[] = [
     cardBgStart: '#23140b',
     cardBgEnd: '#472814',
     icon: 'camera',
-    photoUrl: '/vouchers/camera.jpg',
+    photoUrl: '/vouchers/camera.webp',
     weight: 10,
   },
   {
@@ -83,7 +83,7 @@ export const PRIZES: readonly PrizeDef[] = [
     cardBgStart: '#12102c',
     cardBgEnd: '#251f52',
     icon: 'watch',
-    photoUrl: '/vouchers/watch.jpg',
+    photoUrl: '/vouchers/watch.webp',
     weight: 12,
   },
   {
@@ -97,7 +97,7 @@ export const PRIZES: readonly PrizeDef[] = [
     cardBgStart: '#260c1b',
     cardBgEnd: '#4f1535',
     icon: 'speaker',
-    photoUrl: '/vouchers/speaker.jpg',
+    photoUrl: '/vouchers/speaker.webp',
     weight: 18,
   },
   {
@@ -111,7 +111,7 @@ export const PRIZES: readonly PrizeDef[] = [
     cardBgStart: '#1d1030',
     cardBgEnd: '#3b1c5f',
     icon: 'tumbler',
-    photoUrl: '/vouchers/tumbler.jpg',
+    photoUrl: '/vouchers/tumbler.webp',
     weight: 18,
   },
   {
@@ -125,7 +125,7 @@ export const PRIZES: readonly PrizeDef[] = [
     cardBgStart: '#2b0d16',
     cardBgEnd: '#571528',
     icon: 'voucher',
-    photoUrl: '/vouchers/voucher.jpg',
+    photoUrl: '/vouchers/voucher.webp',
     weight: 14,
   },
 ] as const;

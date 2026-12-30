@@ -133,22 +133,40 @@ function connect(): void {
         connLed.classList.add('online');
         connText.textContent = 'Connected';
         currentPhase = msg.phase;
-        phaseReadout.textContent = msg.phase === 'IDLE' ? 'READY' : msg.phase.replace('_', ' ');
-        const canGrab = msg.phase === 'IDLE' || msg.phase === 'DROPPING' || msg.phase === 'REVEAL';
+        phaseReadout.textContent =
+          msg.phase === 'IDLE'
+            ? 'READY'
+            : msg.phase === 'CARRYING'
+              ? 'HOLDING'
+              : msg.phase.replace('_', ' ');
+        const canGrab =
+          msg.phase === 'IDLE' ||
+          msg.phase === 'DROPPING' ||
+          msg.phase === 'CARRYING' ||
+          msg.phase === 'REVEAL';
+        const canWinch = msg.phase === 'IDLE' || msg.phase === 'CARRYING';
         btnGrab.disabled = !canGrab;
-        btnUp.disabled = msg.phase !== 'IDLE';
-        btnDown.disabled = msg.phase !== 'IDLE';
+        btnGrab.classList.toggle('is-drop', msg.phase === 'CARRYING');
+        btnUp.disabled = !canWinch;
+        btnDown.disabled = !canWinch;
         grabLabel.textContent =
           msg.phase === 'IDLE'
             ? 'GRAB'
             : msg.phase === 'DROPPING'
               ? 'CLAMP'
-              : msg.phase === 'REVEAL'
-                ? 'AGAIN'
-                : 'WAIT';
+              : msg.phase === 'CARRYING'
+                ? 'DROP'
+                : msg.phase === 'REVEAL'
+                  ? 'AGAIN'
+                  : 'WAIT';
         btnCam.textContent = msg.cameraMode === 'side' ? 'Front' : 'Side';
         btnAudio.textContent = msg.muted ? 'Muted' : 'Sound';
-        subReadout.textContent = msg.phase === 'IDLE' ? `${msg.credits} plays` : '';
+        subReadout.textContent =
+          msg.phase === 'IDLE'
+            ? `${msg.credits} plays`
+            : msg.phase === 'CARRYING'
+              ? 'Lift UP · Move to chute · DROP'
+              : '';
         return;
       }
 
