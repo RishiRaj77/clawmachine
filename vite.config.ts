@@ -134,7 +134,13 @@ function clawRelayPlugin(): Plugin {
         if (req.url) {
           const [pathname, query] = req.url.split('?');
           const clean = pathname.replace(/\/+$/, '');
-          if (clean === '/touch' || clean === '/admin' || clean === '/controller') {
+          if (
+            clean === '/holobox' ||
+            clean === '/holotube' ||
+            clean === '/touch' ||
+            clean === '/admin' ||
+            clean === '/controller'
+          ) {
             req.url = `${clean}.html${query ? `?${query}` : ''}`;
           }
         }
@@ -154,6 +160,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
+        holobox: resolve(__dirname, 'holobox.html'),
+        holotube: resolve(__dirname, 'holotube.html'),
         touch: resolve(__dirname, 'touch.html'),
         admin: resolve(__dirname, 'admin.html'),
         controller: resolve(__dirname, 'controller.html'),

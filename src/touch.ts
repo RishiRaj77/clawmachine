@@ -1,4 +1,5 @@
 import { ClawMachineApp } from './game/clawMachine';
+import type { DisplayMode } from './game/types';
 import { PrizeRevealOverlay } from './game/reveal';
 import { loadConfig, type MachineConfig } from './shared/config';
 import type { MachinePhase } from './shared/protocol';
@@ -19,6 +20,9 @@ const tGrabText = document.getElementById('t-grab-text') as HTMLElement;
 const revealRoot = document.getElementById('reveal-overlay') as HTMLElement;
 
 const config = loadConfig();
+const touchModeParam = new URLSearchParams(window.location.search).get('mode');
+const displayMode: DisplayMode = touchModeParam === 'holotube' ? 'holotube' : 'holobox';
+document.body.classList.toggle('display-holotube', displayMode === 'holotube');
 
 // Block pinch-zoom on dedicated touch-screen devices
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -50,17 +54,21 @@ const reveal = new PrizeRevealOverlay(
   () => app.audio.playCapsuleCrack(),
 );
 
-const app = new ClawMachineApp(stage, {
-  onPhaseChange(phase) {
-    updateTouchDeckState(phase);
+const app = new ClawMachineApp(
+  stage,
+  {
+    onPhaseChange(phase) {
+      updateTouchDeckState(phase);
+    },
+    onWin(record) {
+      reveal.show(record, false);
+    },
+    onMiss(reason) {
+      showToast(reason === 'slipped' ? 'Slipped' : 'Missed');
+    },
   },
-  onWin(record) {
-    reveal.show(record, false);
-  },
-  onMiss(reason) {
-    showToast(reason === 'slipped' ? 'Slipped' : 'Missed');
-  },
-});
+  displayMode,
+);
 
 if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   app.setReduceMotion(true);

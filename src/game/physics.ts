@@ -44,6 +44,10 @@ export class ClawPhysics {
   private eligibleWinCapsuleId: number | null = null;
   private grabbedLocalOffset = new THREE.Vector3();
   private grabbedBaseQuat = new THREE.Quaternion();
+  private readonly tmpGrabTarget = new THREE.Vector3();
+  private readonly tmpGrabEuler = new THREE.Euler();
+  private readonly tmpGrabWobbleQ = new THREE.Quaternion();
+  private readonly tmpGrabRot = new THREE.Quaternion();
   private impactCallbacks: Array<(intensity: number) => void> = [];
   private chuteWinCallbacks: Array<(capsule: CapsuleEntity) => void> = [];
 
@@ -51,7 +55,7 @@ export class ClawPhysics {
     await RAPIER.init();
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     this.world.integrationParameters.dt = 1 / 60;
-    this.world.integrationParameters.numSolverIterations = 8;
+    this.world.integrationParameters.numSolverIterations = 6;
     this.eventQueue = new RAPIER.EventQueue(true);
 
     this.buildStaticCabinetColliders();
@@ -238,8 +242,7 @@ export class ClawPhysics {
       .setTranslation(x, y, z)
       .setRotation({ x: rot.x, y: rot.y, z: rot.z, w: rot.w })
       .setLinearDamping(0.65)
-      .setAngularDamping(0.7)
-      .setCcdEnabled(true);
+      .setAngularDamping(0.7);
 
     const body = this.world.createRigidBody(bodyDesc);
     const colDesc = RAPIER.ColliderDesc.ball(this.ballRadius)
@@ -359,22 +362,21 @@ export class ClawPhysics {
     wobbleRad: number,
   ): void {
     if (!this.grabbedCapsule) return;
-    const target = pocketWorld.clone().add(this.grabbedLocalOffset);
+    this.tmpGrabTarget.copy(pocketWorld).add(this.grabbedLocalOffset);
     this.grabbedCapsule.body.setNextKinematicTranslation({
-      x: target.x,
-      y: target.y,
-      z: target.z,
+      x: this.tmpGrabTarget.x,
+      y: this.tmpGrabTarget.y,
+      z: this.tmpGrabTarget.z,
     });
 
-    const wobbleQ = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(wobbleRad, 0, wobbleRad * 0.7),
-    );
-    const rot = clawQuat.clone().multiply(wobbleQ).multiply(this.grabbedBaseQuat);
+    this.tmpGrabEuler.set(wobbleRad, 0, wobbleRad * 0.7);
+    this.tmpGrabWobbleQ.setFromEuler(this.tmpGrabEuler);
+    this.tmpGrabRot.copy(clawQuat).multiply(this.tmpGrabWobbleQ).multiply(this.grabbedBaseQuat);
     this.grabbedCapsule.body.setNextKinematicRotation({
-      x: rot.x,
-      y: rot.y,
-      z: rot.z,
-      w: rot.w,
+      x: this.tmpGrabRot.x,
+      y: this.tmpGrabRot.y,
+      z: this.tmpGrabRot.z,
+      w: this.tmpGrabRot.w,
     });
   }
 

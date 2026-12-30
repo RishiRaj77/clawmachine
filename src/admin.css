@@ -39,7 +39,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 
 .topbar h1 {
@@ -51,6 +52,7 @@ body {
 
 .route-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 

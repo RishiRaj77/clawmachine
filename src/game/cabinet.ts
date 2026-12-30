@@ -1,9 +1,14 @@
 import * as THREE from 'three';
 import { CABINET } from './constants';
+import type { DisplayMode } from './types';
 import {
   createBrushedMetalTexture,
   createCabinetWallTexture,
+  createContactShadowTexture,
+  createFloorDepthTexture,
+  createSideWallDepthTexture,
   createTargetReticleTexture,
+  createTubeGlassTexture,
 } from './textures';
 
 export interface CabinetRig {
@@ -11,281 +16,475 @@ export interface CabinetRig {
   gantryBridge: THREE.Group;
   gantryTrolley: THREE.Group;
   targetReticle: THREE.Mesh;
+  clawShadow: THREE.Mesh;
   chuteGlowMat: THREE.MeshStandardMaterial;
   neonPillarsMat: THREE.MeshStandardMaterial;
   dustPoints: THREE.Points;
+  setSideWallVisible: (visible: boolean) => void;
   updateGantry: (clawX: number, clawZ: number) => void;
   updateAtmosphere: (elapsed: number, phaseHighlight: number) => void;
   dispose: () => void;
 }
 
-export function buildCabinet(): CabinetRig {
+/**
+ * Builds the zero-lag, depth-calibrated 3D enclosure for either:
+ * - 'holobox': Deep recessed 1-point perspective architectural box (symmetric receding walls + corner AO)
+ * - 'holotube': Floating 360° cylindrical transparent chamber in pure #000000 optical void
+ *
+ * Strictly avoids MeshPhysicalMaterial.transmission (eliminates extra full-scene render pass).
+ */
+export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
+  const isTube = mode === 'holotube';
 
-  const wallTex = createCabinetWallTexture();
   const brushedTex = createBrushedMetalTexture();
   const reticleTex = createTargetReticleTexture();
-  disposables.push(wallTex, brushedTex, reticleTex);
+  const shadowTex = createContactShadowTexture();
+  const floorTex = createFloorDepthTexture(mode);
+  disposables.push(brushedTex, reticleTex, shadowTex, floorTex);
 
   const w = CABINET.maxX - CABINET.minX;
   const d = CABINET.maxZ - CABINET.minZ;
   const h = CABINET.ceilingY - CABINET.floorY;
 
-  const wallMat = new THREE.MeshStandardMaterial({
-    map: wallTex,
-    roughness: 0.74,
-    metalness: 0.16,
-  });
   const frameMat = new THREE.MeshStandardMaterial({
-    color: 0x0e1824,
+    color: isTube ? 0x0c1118 : 0x0b131d,
     roughness: 0.28,
-    metalness: 0.85,
+    metalness: 0.88,
     roughnessMap: brushedTex,
   });
   const chromeRailMat = new THREE.MeshStandardMaterial({
-    color: 0xdbe6f0,
-    roughness: 0.16,
-    metalness: 0.94,
+    color: 0xe2ecf5,
+    roughness: 0.14,
+    metalness: 0.96,
     roughnessMap: brushedTex,
   });
   const neonPillarsMat = new THREE.MeshStandardMaterial({
-    color: 0x67f5ff,
+    color: 0x80f8ff,
     emissive: new THREE.Color(0x00e5ff),
-    emissiveIntensity: 1.55,
+    emissiveIntensity: isTube ? 1.75 : 1.55,
     roughness: 0.18,
-    metalness: 0.02,
+    metalness: 0.04,
+  });
+  const rearNeonMat = new THREE.MeshStandardMaterial({
+    color: 0x4ccce0,
+    emissive: new THREE.Color(0x0099bb),
+    emissiveIntensity: 0.85,
+    roughness: 0.24,
+    metalness: 0.04,
   });
   const neonHaloMat = new THREE.MeshBasicMaterial({
     color: 0x00e8ff,
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.18,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
   const chuteGlowMat = new THREE.MeshStandardMaterial({
-    color: 0x5eeeff,
+    color: 0x6ef2ff,
     emissive: new THREE.Color(0x00dcff),
     emissiveIntensity: 1.45,
     roughness: 0.2,
   });
   const floorMat = new THREE.MeshStandardMaterial({
-    color: 0x102230,
-    roughness: 0.36,
-    metalness: 0.45,
+    map: floorTex,
+    roughness: isTube ? 0.26 : 0.3,
+    metalness: isTube ? 0.62 : 0.52,
   });
+  // Single-pass clearcoat acrylic (zero transmission extra scene render pass!)
   const acrylicMat = new THREE.MeshPhysicalMaterial({
-    color: 0xc8f6ff,
-    roughness: 0.08,
-    metalness: 0.0,
-    transmission: 0.72,
+    color: 0xbaefff,
+    roughness: 0.07,
+    metalness: 0.12,
     transparent: true,
-    opacity: 0.42,
-    ior: 1.49,
-    thickness: 0.08,
+    opacity: 0.22,
     clearcoat: 1.0,
     clearcoatRoughness: 0.05,
     depthWrite: false,
   });
-  const frontGlassMat = new THREE.MeshPhysicalMaterial({
-    color: 0xdff8ff,
-    roughness: 0.06,
-    metalness: 0.05,
-    transparent: true,
-    opacity: 0.07,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    depthWrite: false,
-  });
   disposables.push(
-    wallMat,
     frameMat,
     chromeRailMat,
     neonPillarsMat,
+    rearNeonMat,
     neonHaloMat,
     chuteGlowMat,
     floorMat,
     acrylicMat,
-    frontGlassMat,
   );
 
-  // Back wall
-  const backGeo = new THREE.BoxGeometry(w + 0.24, h + 0.5, 0.14);
-  const backWall = new THREE.Mesh(backGeo, wallMat);
-  backWall.position.set(0, h * 0.5, CABINET.minZ - 0.07);
-  backWall.receiveShadow = true;
-  group.add(backWall);
+  let rightWallGroup: THREE.Group | null = null;
 
-  // Left interior metallic wall & transparent right tempered glass wall (for clear Side View!)
-  const sideGeo = new THREE.BoxGeometry(0.14, h + 0.5, d + 0.24);
-  const leftWall = new THREE.Mesh(sideGeo, wallMat);
-  leftWall.position.set(CABINET.minX - 0.07, h * 0.5, 0);
-  leftWall.receiveShadow = true;
-  group.add(leftWall);
+  if (!isTube) {
+    // =========================================================
+    // HOLOBOX: Deep Recessed 1-Point Perspective Architectural Box
+    // =========================================================
+    const backWallTex = createCabinetWallTexture();
+    const leftSideTex = createSideWallDepthTexture(false);
+    const rightSideTex = createSideWallDepthTexture(true);
+    disposables.push(backWallTex, leftSideTex, rightSideTex);
 
-  const rightGlassGeo = new THREE.PlaneGeometry(d, h);
-  rightGlassGeo.rotateY(-Math.PI / 2);
-  const rightGlass = new THREE.Mesh(rightGlassGeo, frontGlassMat);
-  rightGlass.position.set(CABINET.maxX + 0.02, h * 0.5, 0);
-  group.add(rightGlass);
+    const backWallMat = new THREE.MeshStandardMaterial({
+      map: backWallTex,
+      roughness: 0.72,
+      metalness: 0.22,
+    });
+    const leftWallMat = new THREE.MeshStandardMaterial({
+      map: leftSideTex,
+      roughness: 0.62,
+      metalness: 0.28,
+    });
+    const rightWallMat = new THREE.MeshStandardMaterial({
+      map: rightSideTex,
+      roughness: 0.62,
+      metalness: 0.28,
+    });
+    const ribMat = new THREE.MeshStandardMaterial({
+      color: 0x162836,
+      roughness: 0.34,
+      metalness: 0.78,
+    });
+    disposables.push(backWallMat, leftWallMat, rightWallMat, ribMat);
 
-  // Lower right sill rail matching front sill
-  const rightSillGeo = new THREE.BoxGeometry(0.18, 0.28, d + 0.36);
-  const rightSill = new THREE.Mesh(rightSillGeo, frameMat);
-  rightSill.position.set(CABINET.maxX + 0.09, CABINET.floorY - 0.06, 0);
-  group.add(rightSill);
-  disposables.push(rightGlassGeo, rightSillGeo);
+    // Deep recessed back cavity wall (pushed 0.16m behind rear pillars for genuine architectural depth)
+    const backDepthZ = CABINET.minZ - 0.16;
+    const backGeo = new THREE.PlaneGeometry(w + 0.2, h + 0.4);
+    const backWall = new THREE.Mesh(backGeo, backWallMat);
+    backWall.position.set(0, h * 0.5, backDepthZ);
+    backWall.receiveShadow = true;
+    group.add(backWall);
 
-  // Ceiling housing plate
-  const ceilGeo = new THREE.BoxGeometry(w + 0.36, 0.24, d + 0.36);
-  const ceiling = new THREE.Mesh(ceilGeo, frameMat);
-  ceiling.position.set(0, CABINET.ceilingY + 0.12, 0);
-  group.add(ceiling);
+    // Physical recessed horizontal architectural slats on back wall to catch real 3D shadows & rim light
+    const backRibGeo = new THREE.BoxGeometry(w - 0.06, 0.045, 0.08);
+    for (const ry of [0.85, 1.8, 2.75, 3.7]) {
+      const rib = new THREE.Mesh(backRibGeo, ribMat);
+      rib.position.set(0, ry, backDepthZ + 0.04);
+      rib.receiveShadow = true;
+      group.add(rib);
+    }
 
-  // Overhead illuminated softbox diffuser strip on ceiling
-  const softboxGeo = new THREE.PlaneGeometry(w * 0.72, d * 0.58);
-  const softboxMat = new THREE.MeshBasicMaterial({ color: 0xe6fbff });
-  const softbox = new THREE.Mesh(softboxGeo, softboxMat);
-  softbox.position.set(0.15, CABINET.ceilingY - 0.005, 0);
-  softbox.rotation.x = Math.PI / 2;
-  group.add(softbox);
-  disposables.push(backGeo, sideGeo, ceilGeo, softboxGeo, softboxMat);
+    // Left receding architectural interior wall + physical depth perspective ribs
+    const sideDepth = d + 0.24;
+    const sideWallGeo = new THREE.PlaneGeometry(sideDepth, h + 0.4);
+    const leftWall = new THREE.Mesh(sideWallGeo, leftWallMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(CABINET.minX - 0.02, h * 0.5, -0.06);
+    leftWall.receiveShadow = true;
+    group.add(leftWall);
 
-  // Pit floor (right side of chute divider: X from chuteWallX to maxX)
-  const pitW = CABINET.maxX - CABINET.chuteWallX;
-  const pitFloorGeo = new THREE.BoxGeometry(pitW + 0.06, 0.22, d + 0.12);
-  const pitFloor = new THREE.Mesh(pitFloorGeo, floorMat);
-  pitFloor.position.set(CABINET.chuteWallX + pitW * 0.5, CABINET.floorY - 0.11, 0);
-  pitFloor.receiveShadow = true;
-  group.add(pitFloor);
-  disposables.push(pitFloorGeo);
+    const sideRibGeo = new THREE.BoxGeometry(0.055, 0.04, sideDepth - 0.1);
+    for (const ry of [0.85, 1.8, 2.75, 3.7]) {
+      const lRib = new THREE.Mesh(sideRibGeo, ribMat);
+      lRib.position.set(CABINET.minX + 0.015, ry, -0.06);
+      group.add(lRib);
+    }
 
-  // Recessed dark drop chute box on left (X from minX to chuteWallX)
-  const chuteW = CABINET.chuteWallX - CABINET.minX;
-  const chuteDepthY = CABINET.floorY - CABINET.chuteBottomY;
-  const chuteBottomGeo = new THREE.BoxGeometry(chuteW + 0.12, 0.14, d + 0.12);
-  const chuteBottom = new THREE.Mesh(chuteBottomGeo, frameMat);
-  chuteBottom.position.set(CABINET.minX + chuteW * 0.5, CABINET.chuteBottomY, 0);
-  group.add(chuteBottom);
+    // Symmetric Right receding architectural wall (auto-hidden ONLY during Side View!)
+    rightWallGroup = new THREE.Group();
+    const rightWall = new THREE.Mesh(sideWallGeo, rightWallMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(CABINET.maxX + 0.02, h * 0.5, -0.06);
+    rightWall.receiveShadow = true;
+    rightWallGroup.add(rightWall);
 
-  const chuteSideGeo = new THREE.BoxGeometry(0.08, chuteDepthY, d + 0.1);
-  const chuteInnerRight = new THREE.Mesh(chuteSideGeo, frameMat);
-  chuteInnerRight.position.set(CABINET.chuteWallX, -chuteDepthY * 0.5, 0);
-  group.add(chuteInnerRight);
+    for (const ry of [0.85, 1.8, 2.75, 3.7]) {
+      const rRib = new THREE.Mesh(sideRibGeo, ribMat);
+      rRib.position.set(CABINET.maxX - 0.015, ry, -0.06);
+      rightWallGroup.add(rRib);
+    }
+    group.add(rightWallGroup);
 
-  const chuteFrontWallGeo = new THREE.BoxGeometry(chuteW + 0.12, chuteDepthY, 0.1);
-  const chuteFrontLower = new THREE.Mesh(chuteFrontWallGeo, frameMat);
-  chuteFrontLower.position.set(CABINET.minX + chuteW * 0.5, -chuteDepthY * 0.5, CABINET.maxZ);
-  group.add(chuteFrontLower);
+    // Lower right sill rail
+    const rightSillGeo = new THREE.BoxGeometry(0.18, 0.28, d + 0.36);
+    const rightSill = new THREE.Mesh(rightSillGeo, frameMat);
+    rightSill.position.set(CABINET.maxX + 0.09, CABINET.floorY - 0.06, 0);
+    group.add(rightSill);
 
-  // Glowing cyan LED perimeter ring at the mouth of the drop chute
-  const chuteRimGeo = new THREE.BoxGeometry(chuteW - 0.04, 0.045, 0.045);
-  const chuteRimFront = new THREE.Mesh(chuteRimGeo, chuteGlowMat);
-  chuteRimFront.position.set(CABINET.minX + chuteW * 0.5, CABINET.floorY + 0.02, CABINET.maxZ - 0.08);
-  group.add(chuteRimFront);
-  const chuteRimBack = new THREE.Mesh(chuteRimGeo, chuteGlowMat);
-  chuteRimBack.position.set(CABINET.minX + chuteW * 0.5, CABINET.floorY + 0.02, CABINET.minZ + 0.08);
-  group.add(chuteRimBack);
-  disposables.push(chuteBottomGeo, chuteSideGeo, chuteFrontWallGeo, chuteRimGeo);
+    // Recessed ceiling cavity + structural beams + illuminated overhead cove
+    const ceilGeo = new THREE.BoxGeometry(w + 0.36, 0.24, sideDepth + 0.24);
+    const ceiling = new THREE.Mesh(ceilGeo, frameMat);
+    ceiling.position.set(0, CABINET.ceilingY + 0.12, -0.04);
+    group.add(ceiling);
 
-  // Front lower cabinet sill (keeps capsules inside while leaving full view)
-  const frontSillGeo = new THREE.BoxGeometry(w + 0.36, 0.28, 0.18);
-  const frontSill = new THREE.Mesh(frontSillGeo, frameMat);
-  frontSill.position.set(0, CABINET.floorY - 0.06, CABINET.maxZ + 0.09);
-  group.add(frontSill);
-  disposables.push(frontSillGeo);
+    const softboxGeo = new THREE.PlaneGeometry(w * 0.62, d * 0.44);
+    const softboxMat = new THREE.MeshBasicMaterial({ color: 0xb8dde8 });
+    const softbox = new THREE.Mesh(softboxGeo, softboxMat);
+    softbox.position.set(0.08, CABINET.ceilingY - 0.005, -0.06);
+    softbox.rotation.x = Math.PI / 2;
+    group.add(softbox);
 
-  // Transparent Acrylic Chute Divider Wall (keeps capsules piled on the right!)
-  const dividerGeo = new THREE.BoxGeometry(0.055, CABINET.chuteWallHeight, d - 0.04);
-  const divider = new THREE.Mesh(dividerGeo, acrylicMat);
-  divider.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight * 0.5, 0);
-  group.add(divider);
+    // Pit floor (right of chute divider)
+    const pitW = CABINET.maxX - CABINET.chuteWallX;
+    const pitFloorGeo = new THREE.BoxGeometry(pitW + 0.06, 0.22, d + 0.22);
+    const pitFloor = new THREE.Mesh(pitFloorGeo, floorMat);
+    pitFloor.position.set(CABINET.chuteWallX + pitW * 0.5, CABINET.floorY - 0.11, -0.04);
+    pitFloor.receiveShadow = true;
+    group.add(pitFloor);
 
-  // Brushed aluminum top & front trim bars on acrylic divider (makes partition edge readable!)
-  const dividerTrimTopGeo = new THREE.BoxGeometry(0.078, 0.045, d);
-  const dividerTrimTop = new THREE.Mesh(dividerTrimTopGeo, chromeRailMat);
-  dividerTrimTop.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight + 0.02, 0);
-  group.add(dividerTrimTop);
+    // Recessed drop chute well on left
+    const chuteW = CABINET.chuteWallX - CABINET.minX;
+    const chuteDepthY = CABINET.floorY - CABINET.chuteBottomY;
+    const chuteBottomGeo = new THREE.BoxGeometry(chuteW + 0.12, 0.14, d + 0.2);
+    const chuteBottom = new THREE.Mesh(chuteBottomGeo, frameMat);
+    chuteBottom.position.set(CABINET.minX + chuteW * 0.5, CABINET.chuteBottomY, 0);
+    group.add(chuteBottom);
 
-  const dividerGlowGeo = new THREE.BoxGeometry(0.025, CABINET.chuteWallHeight, 0.03);
-  const dividerGlowFront = new THREE.Mesh(dividerGlowGeo, chuteGlowMat);
-  dividerGlowFront.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight * 0.5, CABINET.maxZ - 0.03);
-  group.add(dividerGlowFront);
-  disposables.push(dividerGeo, dividerTrimTopGeo, dividerGlowGeo);
+    const chuteSideGeo = new THREE.BoxGeometry(0.08, chuteDepthY, d + 0.16);
+    const chuteInnerRight = new THREE.Mesh(chuteSideGeo, frameMat);
+    chuteInnerRight.position.set(CABINET.chuteWallX, -chuteDepthY * 0.5, 0);
+    group.add(chuteInnerRight);
 
-  // 4 Vertical Corner Cabinet Pillars + Iconic Vertical Cyan Neon LED Light Strips + Soft Halo
-  const pillarGeo = new THREE.BoxGeometry(0.15, h + 0.45, 0.15);
-  const ledTubeGeo = new THREE.CylinderGeometry(0.03, 0.03, h - 0.12, 12);
-  const ledHaloGeo = new THREE.CylinderGeometry(0.088, 0.088, h - 0.1, 14);
-  const corners: [number, number, number, number][] = [
-    [CABINET.minX - 0.02, CABINET.maxZ + 0.04, 0.07, -0.06],
-    [CABINET.maxX + 0.02, CABINET.maxZ + 0.04, -0.07, -0.06],
-    [CABINET.minX - 0.02, CABINET.minZ - 0.04, 0.07, 0.07],
-    [CABINET.maxX + 0.02, CABINET.minZ - 0.04, -0.07, 0.07],
-  ];
-  for (const [cx, cz, ox, oz] of corners) {
-    const pillar = new THREE.Mesh(pillarGeo, frameMat);
-    pillar.position.set(cx, h * 0.5, cz);
-    group.add(pillar);
+    const chuteFrontWallGeo = new THREE.BoxGeometry(chuteW + 0.12, chuteDepthY, 0.1);
+    const chuteFrontLower = new THREE.Mesh(chuteFrontWallGeo, frameMat);
+    chuteFrontLower.position.set(CABINET.minX + chuteW * 0.5, -chuteDepthY * 0.5, CABINET.maxZ);
+    group.add(chuteFrontLower);
 
-    const led = new THREE.Mesh(ledTubeGeo, neonPillarsMat);
-    led.position.set(cx + ox, h * 0.5, cz + oz);
-    group.add(led);
+    // Chute mouth glowing cyan strips
+    const chuteRimGeo = new THREE.BoxGeometry(chuteW - 0.06, 0.04, 0.04);
+    const chuteRimFront = new THREE.Mesh(chuteRimGeo, chuteGlowMat);
+    chuteRimFront.position.set(CABINET.minX + chuteW * 0.5, CABINET.floorY + 0.02, CABINET.maxZ - 0.08);
+    group.add(chuteRimFront);
+    const chuteRimBack = new THREE.Mesh(chuteRimGeo, chuteGlowMat);
+    chuteRimBack.position.set(CABINET.minX + chuteW * 0.5, CABINET.floorY + 0.02, CABINET.minZ + 0.08);
+    group.add(chuteRimBack);
 
-    const halo = new THREE.Mesh(ledHaloGeo, neonHaloMat);
-    halo.position.set(cx + ox, h * 0.5, cz + oz);
-    group.add(halo);
+    // Front window frame bezel (establishes crisp Z=maxZ foreground glass plane!)
+    const frontSillGeo = new THREE.BoxGeometry(w + 0.4, 0.28, 0.18);
+    const frontSill = new THREE.Mesh(frontSillGeo, frameMat);
+    frontSill.position.set(0, CABINET.floorY - 0.06, CABINET.maxZ + 0.09);
+    group.add(frontSill);
+
+    const topBezelGeo = new THREE.BoxGeometry(w + 0.44, 0.24, 0.24);
+    const topBezel = new THREE.Mesh(topBezelGeo, frameMat);
+    topBezel.position.set(0, CABINET.ceilingY + 0.1, CABINET.maxZ + 0.08);
+    group.add(topBezel);
+
+    // 4 Corner Pillars + Depth-Graded Vertical LED Strips (brighter foreground, deeper rear!)
+    const pillarGeo = new THREE.BoxGeometry(0.15, h + 0.45, 0.15);
+    const ledTubeGeo = new THREE.CylinderGeometry(0.026, 0.026, h - 0.12, 10);
+    const ledHaloGeo = new THREE.CylinderGeometry(0.078, 0.078, h - 0.1, 10);
+    const corners: [number, number, number, number, boolean][] = [
+      [CABINET.minX - 0.02, CABINET.maxZ + 0.04, 0.07, -0.06, true],
+      [CABINET.maxX + 0.02, CABINET.maxZ + 0.04, -0.07, -0.06, true],
+      [CABINET.minX - 0.02, CABINET.minZ - 0.04, 0.07, 0.07, false],
+      [CABINET.maxX + 0.02, CABINET.minZ - 0.04, -0.07, 0.07, false],
+    ];
+    for (const [cx, cz, ox, oz, isFront] of corners) {
+      const targetParent = isFront && cx > 0 && rightWallGroup ? rightWallGroup : group;
+      const pillar = new THREE.Mesh(pillarGeo, frameMat);
+      pillar.position.set(cx, h * 0.5, cz);
+      targetParent.add(pillar);
+
+      const led = new THREE.Mesh(ledTubeGeo, isFront ? neonPillarsMat : rearNeonMat);
+      led.position.set(cx + ox, h * 0.5, cz + oz);
+      targetParent.add(led);
+
+      if (isFront) {
+        const halo = new THREE.Mesh(ledHaloGeo, neonHaloMat);
+        halo.position.set(cx + ox, h * 0.5, cz + oz);
+        targetParent.add(halo);
+      }
+    }
+
+    // Transparent Acrylic Chute Divider
+    const dividerGeo = new THREE.BoxGeometry(0.05, CABINET.chuteWallHeight, d - 0.04);
+    const divider = new THREE.Mesh(dividerGeo, acrylicMat);
+    divider.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight * 0.5, 0);
+    group.add(divider);
+
+    const dividerTrimTopGeo = new THREE.BoxGeometry(0.074, 0.042, d);
+    const dividerTrimTop = new THREE.Mesh(dividerTrimTopGeo, chromeRailMat);
+    dividerTrimTop.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight + 0.02, 0);
+    group.add(dividerTrimTop);
+
+    const dividerGlowGeo = new THREE.BoxGeometry(0.022, CABINET.chuteWallHeight, 0.028);
+    const dividerGlowFront = new THREE.Mesh(dividerGlowGeo, chuteGlowMat);
+    dividerGlowFront.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight * 0.5, CABINET.maxZ - 0.03);
+    group.add(dividerGlowFront);
+
+    disposables.push(
+      backGeo,
+      backRibGeo,
+      sideWallGeo,
+      sideRibGeo,
+      rightSillGeo,
+      ceilGeo,
+      softboxGeo,
+      softboxMat,
+      pitFloorGeo,
+      chuteBottomGeo,
+      chuteSideGeo,
+      chuteFrontWallGeo,
+      chuteRimGeo,
+      frontSillGeo,
+      topBezelGeo,
+      pillarGeo,
+      ledTubeGeo,
+      ledHaloGeo,
+      dividerGeo,
+      dividerTrimTopGeo,
+      dividerGlowGeo,
+    );
+  } else {
+    // =========================================================
+    // HOLOTUBE: Floating 360° Cylindrical Transparent Chamber in Pure #000000 Void
+    // =========================================================
+    const tubeRadius = 2.08;
+    const tubeGlassTex = createTubeGlassTexture();
+    disposables.push(tubeGlassTex);
+
+    // Circular stepped metallic pedestal base holding the ball pit
+    const pedestalGeo = new THREE.CylinderGeometry(tubeRadius, tubeRadius + 0.14, 0.24, 48);
+    const pedestal = new THREE.Mesh(pedestalGeo, floorMat);
+    pedestal.position.set(0, CABINET.floorY - 0.12, 0);
+    pedestal.receiveShadow = true;
+    group.add(pedestal);
+
+    // Dark lower chamfer ring under pedestal (grounds the floating cylinder cleanly in pure black)
+    const lowerBaseGeo = new THREE.CylinderGeometry(tubeRadius + 0.14, tubeRadius - 0.18, 0.22, 48);
+    const lowerBase = new THREE.Mesh(lowerBaseGeo, frameMat);
+    lowerBase.position.set(0, CABINET.floorY - 0.35, 0);
+    group.add(lowerBase);
+
+    // Crisp circular cyan LED perimeter halo at pedestal rim
+    const baseHaloGeo = new THREE.TorusGeometry(tubeRadius + 0.01, 0.024, 12, 64);
+    baseHaloGeo.rotateX(Math.PI / 2);
+    const baseHalo = new THREE.Mesh(baseHaloGeo, neonPillarsMat);
+    baseHalo.position.set(0, CABINET.floorY + 0.01, 0);
+    group.add(baseHalo);
+
+    // Circular top crown housing ring + inner glowing LED halo ring
+    const crownOuterGeo = new THREE.TorusGeometry(tubeRadius, 0.085, 16, 64);
+    crownOuterGeo.rotateX(Math.PI / 2);
+    const crownOuter = new THREE.Mesh(crownOuterGeo, frameMat);
+    crownOuter.position.set(0, CABINET.ceilingY + 0.04, 0);
+    group.add(crownOuter);
+
+    const crownInnerLedGeo = new THREE.TorusGeometry(tubeRadius - 0.09, 0.024, 12, 64);
+    crownInnerLedGeo.rotateX(Math.PI / 2);
+    const crownInnerLed = new THREE.Mesh(crownInnerLedGeo, neonPillarsMat);
+    crownInnerLed.position.set(0, CABINET.ceilingY - 0.01, 0);
+    group.add(crownInnerLed);
+
+    // Sleek circular overhead reflector cap (semi-open concentric chrome rings)
+    const topCapRingGeo = new THREE.RingGeometry(0.45, tubeRadius - 0.08, 48);
+    topCapRingGeo.rotateX(Math.PI / 2);
+    const topCapMat = new THREE.MeshStandardMaterial({
+      color: 0x0b121a,
+      roughness: 0.34,
+      metalness: 0.85,
+      side: THREE.DoubleSide,
+    });
+    const topCap = new THREE.Mesh(topCapRingGeo, topCapMat);
+    topCap.position.set(0, CABINET.ceilingY + 0.09, 0);
+    group.add(topCap);
+
+    // 2 slim curved-edge brushed structural rods on rear-left/rear-right tying crown to base
+    const strutGeo = new THREE.CylinderGeometry(0.028, 0.028, h, 10);
+    for (const angle of [Math.PI * 0.72, Math.PI * 0.28]) {
+      const strut = new THREE.Mesh(strutGeo, frameMat);
+      strut.position.set(Math.cos(angle) * (tubeRadius - 0.02), h * 0.5, -Math.sin(angle) * (tubeRadius - 0.02));
+      group.add(strut);
+    }
+
+    // Subtle open-ended cylindrical glass specular sheen (crystal clear center, slim optical rim edges!)
+    const tubeGlassGeo = new THREE.CylinderGeometry(tubeRadius - 0.01, tubeRadius - 0.01, h, 44, 1, true);
+    const tubeGlassMat = new THREE.MeshBasicMaterial({
+      map: tubeGlassTex,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.FrontSide,
+    });
+    const tubeGlass = new THREE.Mesh(tubeGlassGeo, tubeGlassMat);
+    tubeGlass.position.set(0, h * 0.5, 0);
+    group.add(tubeGlass);
+
+    // Sleek translucent acrylic chute partition bounded cleanly inside the circular pedestal
+    const dividerLen = Math.min(d - 0.42, 2.18);
+    const dividerGeo = new THREE.BoxGeometry(0.042, CABINET.chuteWallHeight, dividerLen);
+    const divider = new THREE.Mesh(dividerGeo, acrylicMat);
+    divider.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight * 0.5, 0);
+    group.add(divider);
+
+    const dividerTrimGeo = new THREE.BoxGeometry(0.062, 0.038, dividerLen + 0.02);
+    const dividerTrim = new THREE.Mesh(dividerTrimGeo, chromeRailMat);
+    dividerTrim.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight + 0.018, 0);
+    group.add(dividerTrim);
+
+    // Glowing circular drop portal ring centered cleanly inside left chute zone
+    const portalGeo = new THREE.TorusGeometry(0.36, 0.022, 12, 36);
+    portalGeo.rotateX(Math.PI / 2);
+    const portalRing = new THREE.Mesh(portalGeo, chuteGlowMat);
+    portalRing.position.set(CABINET.chuteCenterX - 0.03, CABINET.floorY + 0.022, CABINET.chuteCenterZ);
+    group.add(portalRing);
+
+    const portalWellGeo = new THREE.CircleGeometry(0.34, 32);
+    portalWellGeo.rotateX(-Math.PI / 2);
+    const portalWellMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const portalWell = new THREE.Mesh(portalWellGeo, portalWellMat);
+    portalWell.position.set(CABINET.chuteCenterX - 0.03, CABINET.floorY + 0.015, CABINET.chuteCenterZ);
+    group.add(portalWell);
+
+    disposables.push(
+      pedestalGeo,
+      lowerBaseGeo,
+      baseHaloGeo,
+      crownOuterGeo,
+      crownInnerLedGeo,
+      topCapRingGeo,
+      topCapMat,
+      strutGeo,
+      tubeGlassGeo,
+      tubeGlassMat,
+      dividerGeo,
+      dividerTrimGeo,
+      portalGeo,
+      portalWellGeo,
+      portalWellMat,
+    );
   }
-  disposables.push(pillarGeo, ledTubeGeo, ledHaloGeo);
 
-  // Top marquee bezel bar
-  const topBezelGeo = new THREE.BoxGeometry(w + 0.42, 0.24, 0.24);
-  const topBezel = new THREE.Mesh(topBezelGeo, frameMat);
-  topBezel.position.set(0, CABINET.ceilingY + 0.1, CABINET.maxZ + 0.06);
-  group.add(topBezel);
-
-  // Subtle front glass sheen pane
-  const glassGeo = new THREE.PlaneGeometry(w, h);
-  const frontGlass = new THREE.Mesh(glassGeo, frontGlassMat);
-  frontGlass.position.set(0, h * 0.5, CABINET.maxZ + 0.02);
-  group.add(frontGlass);
-  disposables.push(topBezelGeo, glassGeo);
-
-  // Overhead Motorized X-Z Gantry Rail System
-  const railZGeo = new THREE.CylinderGeometry(0.032, 0.032, d - 0.12, 12);
+  // =========================================================
+  // Shared Precision Overhead X-Z Gantry Rail System
+  // =========================================================
+  const railZLen = isTube ? 2.15 : d - 0.14;
+  const railXOffset = isTube ? 1.56 : CABINET.maxX - 0.18;
+  const railZGeo = new THREE.CylinderGeometry(0.03, 0.03, railZLen, 10);
   railZGeo.rotateX(Math.PI / 2);
-  for (const rx of [CABINET.minX + 0.12, CABINET.maxX - 0.12]) {
+  for (const rx of [-railXOffset, railXOffset]) {
     const rail = new THREE.Mesh(railZGeo, chromeRailMat);
     rail.position.set(rx, CABINET.gantryY + 0.09, 0);
     group.add(rail);
   }
 
-  // Moving gantry bridge (translates along Z)
   const gantryBridge = new THREE.Group();
   gantryBridge.position.set(0, CABINET.gantryY + 0.05, CABINET.homeZ);
 
-  const bridgeBeamGeo = new THREE.BoxGeometry(w - 0.2, 0.07, 0.11);
+  const bridgeW = isTube ? railXOffset * 2 + 0.08 : w - 0.28;
+  const bridgeBeamGeo = new THREE.BoxGeometry(bridgeW, 0.068, 0.1);
   const bridgeBeam = new THREE.Mesh(bridgeBeamGeo, frameMat);
   gantryBridge.add(bridgeBeam);
 
-  const bridgeRodGeo = new THREE.CylinderGeometry(0.024, 0.024, w - 0.24, 12);
+  const bridgeRodGeo = new THREE.CylinderGeometry(0.022, 0.022, bridgeW - 0.06, 10);
   bridgeRodGeo.rotateZ(Math.PI / 2);
   const bridgeRodF = new THREE.Mesh(bridgeRodGeo, chromeRailMat);
-  bridgeRodF.position.set(0, -0.02, 0.065);
+  bridgeRodF.position.set(0, -0.02, 0.06);
   gantryBridge.add(bridgeRodF);
   const bridgeRodB = new THREE.Mesh(bridgeRodGeo, chromeRailMat);
-  bridgeRodB.position.set(0, -0.02, -0.065);
+  bridgeRodB.position.set(0, -0.02, -0.06);
   gantryBridge.add(bridgeRodB);
 
-  // Trolley carriage (translates along X inside bridge)
   const gantryTrolley = new THREE.Group();
   gantryTrolley.position.set(CABINET.homeX, -0.04, 0);
 
-  const trolleyBodyGeo = new THREE.BoxGeometry(0.32, 0.14, 0.28);
+  const trolleyBodyGeo = new THREE.BoxGeometry(0.3, 0.13, 0.26);
   const trolleyBody = new THREE.Mesh(trolleyBodyGeo, frameMat);
   gantryTrolley.add(trolleyBody);
 
-  const spoolGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.16, 16);
+  const spoolGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.15, 14);
   spoolGeo.rotateX(Math.PI / 2);
   const spool = new THREE.Mesh(spoolGeo, chromeRailMat);
   spool.position.set(0, -0.04, 0);
@@ -295,8 +494,8 @@ export function buildCabinet(): CabinetRig {
   group.add(gantryBridge);
   disposables.push(railZGeo, bridgeBeamGeo, bridgeRodGeo, trolleyBodyGeo, spoolGeo);
 
-  // Soft downward target reticle projected beneath claw for crisp 3D depth reading
-  const reticleGeo = new THREE.PlaneGeometry(0.62, 0.62);
+  // Soft downward target reticle + dynamic proximity contact shadow beneath claw (crucial 3D depth cue!)
+  const reticleGeo = new THREE.PlaneGeometry(0.6, 0.6);
   reticleGeo.rotateX(-Math.PI / 2);
   const reticleMat = new THREE.MeshBasicMaterial({
     map: reticleTex,
@@ -308,23 +507,43 @@ export function buildCabinet(): CabinetRig {
   const targetReticle = new THREE.Mesh(reticleGeo, reticleMat);
   targetReticle.position.set(CABINET.homeX, 1.05, CABINET.homeZ);
   group.add(targetReticle);
-  disposables.push(reticleGeo, reticleMat);
 
-  // Subtle floating dust motes catching the cyan cabinet lighting
-  const moteCount = 65;
+  const shadowGeo = new THREE.PlaneGeometry(0.95, 0.95);
+  shadowGeo.rotateX(-Math.PI / 2);
+  const shadowMat = new THREE.MeshBasicMaterial({
+    map: shadowTex,
+    transparent: true,
+    opacity: 0.45,
+    depthWrite: false,
+  });
+  const clawShadow = new THREE.Mesh(shadowGeo, shadowMat);
+  clawShadow.position.set(CABINET.homeX, 1.04, CABINET.homeZ);
+  group.add(clawShadow);
+  disposables.push(reticleGeo, reticleMat, shadowGeo, shadowMat);
+
+  // Zero-CPU-upload subtle floating light motes (animated purely by transform rotation!)
+  const moteCount = isTube ? 38 : 44;
   const motePos = new Float32Array(moteCount * 3);
   for (let i = 0; i < moteCount; i++) {
-    motePos[i * 3] = CABINET.minX + 0.2 + Math.random() * (w - 0.4);
-    motePos[i * 3 + 1] = 0.6 + Math.random() * (h - 1.0);
-    motePos[i * 3 + 2] = CABINET.minZ + 0.2 + Math.random() * (d - 0.4);
+    if (isTube) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 0.35 + Math.random() * 1.48;
+      motePos[i * 3] = Math.cos(a) * r;
+      motePos[i * 3 + 1] = 0.7 + Math.random() * (h - 1.15);
+      motePos[i * 3 + 2] = Math.sin(a) * r;
+    } else {
+      motePos[i * 3] = CABINET.minX + 0.24 + Math.random() * (w - 0.48);
+      motePos[i * 3 + 1] = 0.7 + Math.random() * (h - 1.15);
+      motePos[i * 3 + 2] = CABINET.minZ + 0.24 + Math.random() * (d - 0.48);
+    }
   }
   const moteGeo = new THREE.BufferGeometry();
   moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
   const moteMat = new THREE.PointsMaterial({
-    color: 0x9ef8ff,
-    size: 0.028,
+    color: 0xaef8ff,
+    size: 0.025,
     transparent: true,
-    opacity: 0.36,
+    opacity: isTube ? 0.28 : 0.24,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
@@ -337,28 +556,27 @@ export function buildCabinet(): CabinetRig {
     gantryBridge,
     gantryTrolley,
     targetReticle,
+    clawShadow,
     chuteGlowMat,
     neonPillarsMat,
     dustPoints,
+    setSideWallVisible(visible: boolean) {
+      if (rightWallGroup) rightWallGroup.visible = visible;
+    },
     updateGantry(clawX: number, clawZ: number) {
       gantryBridge.position.z = clawZ;
       gantryTrolley.position.x = clawX;
     },
     updateAtmosphere(elapsed: number, phaseHighlight: number) {
-      // Gentle living neon breathe (keeps rich saturated cyan without washing out to white)
-      neonPillarsMat.emissiveIntensity = 1.48 + Math.sin(elapsed * 2.1) * 0.12 + phaseHighlight * 0.38;
-      neonHaloMat.opacity = 0.22 + Math.sin(elapsed * 2.1) * 0.03 + phaseHighlight * 0.1;
-      chuteGlowMat.emissiveIntensity = 1.35 + Math.sin(elapsed * 3.4) * 0.18 + phaseHighlight * 0.5;
+      neonPillarsMat.emissiveIntensity = (isTube ? 1.65 : 1.48) + Math.sin(elapsed * 2.1) * 0.1 + phaseHighlight * 0.35;
+      neonHaloMat.opacity = 0.16 + Math.sin(elapsed * 2.1) * 0.025 + phaseHighlight * 0.08;
+      chuteGlowMat.emissiveIntensity = 1.35 + Math.sin(elapsed * 3.4) * 0.15 + phaseHighlight * 0.45;
 
-      // Drift ambient dust motes slowly upward
-      const attr = moteGeo.getAttribute('position') as THREE.BufferAttribute;
-      for (let i = 0; i < moteCount; i++) {
-        let y = attr.getY(i) + 0.0022;
-        if (y > CABINET.ceilingY - 0.3) y = 0.65;
-        attr.setY(i, y);
-        attr.setX(i, attr.getX(i) + Math.sin(elapsed * 0.6 + i) * 0.0005);
+      // Pure transform drift (zero vertex buffer upload / GPU stall!)
+      dustPoints.position.y = Math.sin(elapsed * 0.45) * 0.14;
+      if (isTube) {
+        dustPoints.rotation.y = elapsed * 0.07;
       }
-      attr.needsUpdate = true;
     },
     dispose() {
       for (const d of disposables) d.dispose();

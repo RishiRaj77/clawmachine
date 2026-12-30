@@ -3,6 +3,26 @@
   publish = "dist"
 
 [[redirects]]
+  from = "/holobox"
+  to = "/holobox.html"
+  status = 200
+
+[[redirects]]
+  from = "/holobox/"
+  to = "/holobox.html"
+  status = 200
+
+[[redirects]]
+  from = "/holotube"
+  to = "/holotube.html"
+  status = 200
+
+[[redirects]]
+  from = "/holotube/"
+  to = "/holotube.html"
+  status = 200
+
+[[redirects]]
   from = "/touch"
   to = "/touch.html"
   status = 200

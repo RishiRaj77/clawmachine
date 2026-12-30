@@ -43,6 +43,17 @@ body,
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 72px rgba(0, 0, 0, 0.78);
 }
 
+/* Pure optical #000000 void for transparent cylindrical Holotube displays */
+body.display-holotube,
+body.display-holotube #app {
+  background: #000000;
+}
+
+body.display-holotube .cabinet-shell {
+  background: #000000;
+  box-shadow: none;
+}
+
 @media (max-width: 640px), (max-aspect-ratio: 3/4) {
   .cabinet-shell {
     width: 100vw;

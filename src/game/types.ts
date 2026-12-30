@@ -2,6 +2,7 @@ import type { MachinePhase, WinRecord } from '../shared/protocol';
 import type { PrizeDef } from '../shared/prizes';
 
 export type CameraViewMode = 'front' | 'side';
+export type DisplayMode = 'holobox' | 'holotube';
 
 export interface MachineSnapshot {
   phase: MachinePhase;

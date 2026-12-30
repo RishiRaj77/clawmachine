@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { ClawMachineApp } from './game/clawMachine';
+import type { DisplayMode } from './game/types';
 import { PrizeRevealOverlay } from './game/reveal';
 import { loadConfig, saveConfig, type MachineConfig } from './shared/config';
 import { createHostTransport, isLocalNetworkHost, type HostTransport } from './shared/transport';
@@ -31,6 +32,13 @@ function showToast(msg: string, duration = 2400): void {
 }
 
 const urlParams = new URLSearchParams(window.location.search);
+const displayMode: DisplayMode =
+  document.body.dataset.display === 'holotube' || urlParams.get('mode') === 'holotube'
+    ? 'holotube'
+    : 'holobox';
+document.body.classList.toggle('display-holotube', displayMode === 'holotube');
+document.body.classList.toggle('display-holobox', displayMode === 'holobox');
+
 const roomId = (urlParams.get('room') || randomRoomCode()).toUpperCase();
 let connectedPhones = 0;
 let transport: HostTransport | null = null;
@@ -61,21 +69,25 @@ const reveal = new PrizeRevealOverlay(
   () => app.audio.playCapsuleCrack(),
 );
 
-const app = new ClawMachineApp(stage, {
-  onPhaseChange() {
-    broadcastState();
+const app = new ClawMachineApp(
+  stage,
+  {
+    onPhaseChange() {
+      broadcastState();
+    },
+    onStatsChange() {
+      broadcastState();
+    },
+    onWin(record) {
+      reveal.show(record, connectedPhones > 0);
+      transport?.broadcast({ type: 'win', record });
+    },
+    onMiss(reason) {
+      transport?.broadcast({ type: 'miss', reason });
+    },
   },
-  onStatsChange() {
-    broadcastState();
-  },
-  onWin(record) {
-    reveal.show(record, connectedPhones > 0);
-    transport?.broadcast({ type: 'win', record });
-  },
-  onMiss(reason) {
-    transport?.broadcast({ type: 'miss', reason });
-  },
-});
+  displayMode,
+);
 
 if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   app.setReduceMotion(true);

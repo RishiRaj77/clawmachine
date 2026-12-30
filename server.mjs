@@ -46,7 +46,13 @@ const server = http.createServer((req, res) => {
   }
 
   let cleanPath = url.pathname.replace(/\/+$/, '') || '/';
-  if (cleanPath === '/touch' || cleanPath === '/admin' || cleanPath === '/controller') {
+  if (
+    cleanPath === '/holobox' ||
+    cleanPath === '/holotube' ||
+    cleanPath === '/touch' ||
+    cleanPath === '/admin' ||
+    cleanPath === '/controller'
+  ) {
     cleanPath = `${cleanPath}.html`;
   }
   let rel = cleanPath === '/' ? 'index.html' : cleanPath.replace(/^\/+/, '');
