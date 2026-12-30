@@ -12,9 +12,7 @@ const fsIconExit = document.getElementById('fs-icon-exit') as HTMLElement;
 
 const qrModal = document.getElementById('qr-modal') as HTMLElement;
 const qrClose = document.getElementById('qr-close') as HTMLButtonElement;
-const qrSkip = document.getElementById('qr-skip') as HTMLButtonElement;
 const qrImg = document.getElementById('qr-img') as HTMLImageElement;
-const qrUrlEl = document.getElementById('qr-url') as HTMLElement;
 const qrRoomEl = document.getElementById('qr-room') as HTMLElement;
 const qrStatusEl = document.getElementById('qr-status') as HTMLElement;
 const qrDirectLink = document.getElementById('qr-direct-link') as HTMLAnchorElement;
@@ -228,7 +226,6 @@ async function openQrModal(): Promise<void> {
   }
 
   qrDirectLink.href = `/controller?room=${encodeURIComponent(roomId)}`;
-  qrUrlEl.textContent = controllerUrl;
   qrImg.src = await QRCode.toDataURL(controllerUrl, {
     width: 240,
     margin: 1,
@@ -242,14 +239,13 @@ function closeQrModal(): void {
 }
 
 qrClose.addEventListener('click', closeQrModal);
-qrSkip.addEventListener('click', closeQrModal);
 qrModal.addEventListener('click', (e) => {
   if (e.target === qrModal) closeQrModal();
 });
 
 function updatePhoneCount(count: number): void {
   connectedPhones = count;
-  qrStatusEl.textContent = count > 0 ? `${count} phone connected` : 'Waiting for phone…';
+  qrStatusEl.textContent = count > 0 ? 'Connected' : 'Waiting…';
   if (count > 0 && qrModal.classList.contains('visible')) {
     closeQrModal();
   }

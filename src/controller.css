@@ -86,10 +86,10 @@ button {
 
 /* 16px prevents iOS Safari focus zoom */
 .name-input {
-  width: 132px;
-  height: 36px;
+  width: 120px;
+  height: 34px;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: 8px;
   border: 1px solid #27272a;
   background: #18181b;
   color: #fafafa;
@@ -100,36 +100,31 @@ button {
   touch-action: manipulation;
 }
 
+/* Clean Single-Row 5-Column Bar (never wraps into orphan rows) */
 .pad-remote-bar {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
-  flex-wrap: wrap;
 }
 
 .chip-btn {
-  flex: 1 1 auto;
   height: 34px;
-  padding: 0 10px;
-  border-radius: 9px;
+  padding: 0 4px;
+  border-radius: 8px;
   border: 1px solid #27272a;
   background: #18181b;
   color: #e4e4e7;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-}
-
-.chip-btn.accent {
-  background: #27272a;
-  border-color: #3f3f46;
-  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chip-btn:active {
-  transform: scale(0.96);
-  background: #3f3f46;
+  transform: scale(0.95);
+  background: #27272a;
 }
 
 .pad-body {
@@ -138,14 +133,13 @@ button {
   align-items: center;
   justify-content: space-around;
   gap: 14px;
+  min-height: 0;
 }
 
-.stick-wrap,
-.grab-wrap {
+.stick-wrap {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
 }
 
 .action-cluster {
@@ -162,28 +156,28 @@ button {
 }
 
 .winch-pad-btn {
-  width: 88px;
-  height: 64px;
+  width: 82px;
+  height: 62px;
   border-radius: 14px;
   border: 1px solid #2e2e33;
   background: #18181b;
   color: #f4f4f5;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
   touch-action: none;
   transition: transform 0.08s ease, background 0.12s ease, color 0.12s ease;
 }
 
 .winch-pad-btn .w-ico {
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1;
   color: #a1a1aa;
 }
@@ -207,8 +201,8 @@ button {
 
 .stick-base {
   position: relative;
-  width: 168px;
-  height: 168px;
+  width: 164px;
+  height: 164px;
   border-radius: 50%;
   background: #18181b;
   border: 1.5px solid #2e2e33;
@@ -231,10 +225,10 @@ button {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 68px;
-  height: 68px;
-  margin-left: -34px;
-  margin-top: -34px;
+  width: 66px;
+  height: 66px;
+  margin-left: -33px;
+  margin-top: -33px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #ffffff, #d4d4d8 62%, #a1a1aa 100%);
   border: 1px solid rgba(255, 255, 255, 0.85);
@@ -244,33 +238,32 @@ button {
 
 .pad-readout {
   text-align: center;
-  max-width: 240px;
 }
 
 .phase-readout {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: 1px;
   color: #ffffff;
-  margin-bottom: 4px;
 }
 
 .sub-readout {
-  font-size: 12.5px;
+  font-size: 12px;
   color: #a1a1aa;
-  line-height: 1.35;
+  margin-top: 2px;
+  min-height: 16px;
 }
 
 .big-grab {
-  width: 142px;
-  height: 142px;
+  width: 138px;
+  height: 138px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.22);
   background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
   color: #ffffff;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 800;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   cursor: pointer;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.32);
   transition: transform 0.1s ease, filter 0.16s ease;
@@ -282,13 +275,6 @@ button {
 
 .big-grab:disabled {
   filter: grayscale(0.65) brightness(0.65);
-}
-
-.pad-caption {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 1.1px;
-  color: #71717a;
 }
 
 /* Clean White Claim Sheet */
@@ -313,10 +299,10 @@ button {
 }
 
 .sheet-card {
-  width: min(368px, 94vw);
+  width: min(356px, 94vw);
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
-  padding: 20px;
+  padding: 18px;
   border-radius: 20px;
   background: #ffffff;
   color: #09090b;
@@ -340,8 +326,8 @@ button {
 }
 
 .sheet-close {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
   border: 1px solid #e4e4e7;
   background: #f4f4f5;
@@ -350,12 +336,10 @@ button {
 }
 
 .sheet-voucher-wrap {
-  position: relative;
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
   margin-bottom: 12px;
   border: 1px solid #e4e4e7;
-  box-shadow: 0 10px 26px rgba(9, 9, 11, 0.14);
 }
 
 .sheet-voucher {
@@ -365,58 +349,9 @@ button {
   display: block;
 }
 
-.sheet-vo {
-  display: none;
-  position: absolute;
-  inset: 0;
-  padding: 12px 14px;
-  flex-direction: column;
-  justify-content: space-between;
-  text-align: left;
-  background: linear-gradient(90deg, rgba(9, 9, 11, 0.72) 0%, rgba(9, 9, 11, 0.25) 54%, transparent 78%);
-  pointer-events: none;
-}
-
-.sheet-voucher-wrap.has-photo .sheet-vo {
-  display: flex;
-}
-
-.sheet-vo-badge {
-  align-self: flex-start;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.9px;
-  color: #f4f4f5;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(9, 9, 11, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-.sheet-vo-copy {
-  max-width: 55%;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sheet-vo-copy strong {
-  font-size: 15.5px;
-  line-height: 1.18;
-  font-weight: 800;
-  color: #ffffff;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
-}
-
-.sheet-vo-copy span {
-  font-size: 10.5px;
-  font-weight: 500;
-  color: rgba(244, 244, 245, 0.86);
-}
-
 .sheet-card h2 {
   margin: 0 0 12px;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
   color: #09090b;
 }
@@ -425,8 +360,8 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  border-radius: 12px;
+  padding: 11px 14px;
+  border-radius: 11px;
   background: #f4f4f5;
   border: 1px solid #e4e4e7;
   margin-bottom: 14px;
@@ -441,9 +376,9 @@ button {
 
 .code-box strong {
   font-family: ui-monospace, 'SF Mono', monospace;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 1.6px;
+  letter-spacing: 1.5px;
   color: #09090b;
 }
 
@@ -454,7 +389,7 @@ button {
   border-radius: 11px;
   background: #18181b;
   color: #ffffff;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -513,23 +448,23 @@ button {
 
 @media (orientation: landscape) and (max-height: 440px) {
   .stick-base {
-    width: 138px;
-    height: 138px;
+    width: 136px;
+    height: 136px;
   }
   .stick-cap {
-    width: 56px;
-    height: 56px;
-    margin-left: -28px;
-    margin-top: -28px;
+    width: 54px;
+    height: 54px;
+    margin-left: -27px;
+    margin-top: -27px;
   }
   .winch-pad-btn {
-    width: 76px;
-    height: 54px;
+    width: 72px;
+    height: 52px;
     font-size: 11px;
   }
   .big-grab {
-    width: 116px;
-    height: 116px;
+    width: 112px;
+    height: 112px;
     font-size: 18px;
   }
 }

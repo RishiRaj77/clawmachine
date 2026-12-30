@@ -58,7 +58,7 @@ const app = new ClawMachineApp(stage, {
     reveal.show(record, false);
   },
   onMiss(reason) {
-    showToast(reason === 'slipped' ? 'Capsule slipped — center over target' : 'Empty grab — check Side View');
+    showToast(reason === 'slipped' ? 'Slipped' : 'Missed');
   },
 });
 
@@ -195,7 +195,7 @@ tBtnGrab.addEventListener('click', () => {
 
 tBtnCam.addEventListener('click', () => {
   const mode = app.toggleCameraMode();
-  tBtnCam.textContent = mode === 'front' ? 'View: Front' : 'View: Side';
+  tBtnCam.textContent = mode === 'front' ? 'Side' : 'Front';
 });
 
 window.addEventListener('keydown', (e) => {
@@ -209,7 +209,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyC') {
     const mode = app.toggleCameraMode();
-    tBtnCam.textContent = mode === 'front' ? 'View: Front' : 'View: Side';
+    tBtnCam.textContent = mode === 'front' ? 'Side' : 'Front';
     return;
   }
   if (e.code === 'KeyF') {

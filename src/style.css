@@ -65,7 +65,7 @@ body,
   height: 100%;
 }
 
-/* Ultra-Subtle Low-Opacity Full Screen Button ONLY */
+/* Subtle Low-Opacity Full Screen Button ONLY */
 .fs-only-btn {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
@@ -83,7 +83,7 @@ body,
   cursor: pointer;
   backdrop-filter: blur(8px);
   opacity: 0.22;
-  transition: opacity 0.22s ease, transform 0.12s ease, background 0.18s ease;
+  transition: opacity 0.2s ease, transform 0.12s ease, background 0.18s ease;
   touch-action: manipulation;
 }
 
@@ -100,21 +100,20 @@ body,
 /* Clean Temporary Status Toast */
 .toast {
   position: absolute;
-  top: 58px;
+  top: 56px;
   left: 50%;
   transform: translateX(-50%) translateY(-8px);
   z-index: 25;
   max-width: 88%;
-  padding: 8px 14px;
+  padding: 7px 14px;
   border-radius: 999px;
-  background: rgba(18, 18, 22, 0.92);
+  background: rgba(18, 18, 22, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #f4f4f5;
   font-size: 12px;
   font-weight: 600;
   text-align: center;
   backdrop-filter: blur(12px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -125,7 +124,7 @@ body,
   transform: translateX(-50%) translateY(0);
 }
 
-/* One-Tap Touch Screen Controls Deck (Neutral Hardware Style) */
+/* Dedicated /touch Multi-Touch Controls (Roomy on 320px–1920px, zero cramping) */
 .touch-deck {
   position: absolute;
   left: 0;
@@ -135,22 +134,14 @@ body,
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   padding: 14px max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom))
     max(16px, env(safe-area-inset-left));
-  background: linear-gradient(0deg, rgba(9, 9, 11, 0.84) 0%, rgba(9, 9, 11, 0) 100%);
-  opacity: 0;
-  transform: translateY(28px);
+  background: linear-gradient(0deg, rgba(9, 9, 11, 0.82) 0%, rgba(9, 9, 11, 0) 100%);
   pointer-events: none;
-  transition: opacity 0.26s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-body.touch-mode .touch-deck {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-body.touch-mode .touch-deck > * {
+.touch-deck > * {
   pointer-events: auto;
 }
 
@@ -201,33 +192,32 @@ body.touch-mode .touch-deck > * {
   pointer-events: none;
 }
 
-.t-mid-stack {
+.t-right-cluster {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  touch-action: none;
+  align-items: flex-end;
+  gap: 10px;
 }
 
-.t-winch-pair {
+.t-winch-col {
   display: flex;
+  flex-direction: column;
   gap: 6px;
+  touch-action: none;
 }
 
 .t-winch-btn {
-  width: 64px;
-  height: 42px;
-  border-radius: 11px;
+  width: 52px;
+  height: 36px;
+  border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(24, 24, 27, 0.88);
   color: #f4f4f5;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.3px;
   cursor: pointer;
   touch-action: none;
   backdrop-filter: blur(10px);
-  transition: transform 0.1s ease, background 0.14s ease, color 0.14s ease;
+  transition: transform 0.1s ease, background 0.12s ease, color 0.12s ease;
 }
 
 .t-winch-btn:active,
@@ -242,11 +232,11 @@ body.touch-mode .touch-deck > * {
 }
 
 .t-cam-btn {
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
+  width: 52px;
+  height: 28px;
+  border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(24, 24, 27, 0.82);
+  background: rgba(24, 24, 27, 0.8);
   color: #d4d4d8;
   font-size: 11px;
   font-weight: 600;
@@ -255,11 +245,10 @@ body.touch-mode .touch-deck > * {
 }
 
 .t-grab-btn {
-  position: relative;
   width: 92px;
   height: 92px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.25);
+  border: 2px solid rgba(255, 255, 255, 0.24);
   cursor: pointer;
   flex-shrink: 0;
   touch-action: manipulation;
@@ -273,10 +262,6 @@ body.touch-mode .touch-deck > * {
   align-items: center;
   justify-content: center;
   transition: transform 0.1s ease, filter 0.16s ease;
-}
-
-.t-grab-ring {
-  display: none;
 }
 
 .t-grab-btn:active:not(:disabled) {
@@ -312,11 +297,11 @@ body.touch-mode .touch-deck > * {
 
 .reveal-card {
   position: relative;
-  width: min(384px, 92%);
+  width: min(368px, 92%);
   max-height: calc(100dvh - 28px);
   overflow-y: auto;
-  border-radius: 24px;
-  padding: 20px 20px 20px;
+  border-radius: 22px;
+  padding: 18px;
   background: #ffffff;
   color: #09090b;
   border: 1px solid rgba(9, 9, 11, 0.08);
@@ -332,7 +317,7 @@ body.touch-mode .touch-deck > * {
 
 .reveal-confetti {
   position: absolute;
-  top: 112px;
+  top: 106px;
   left: 50%;
   width: 0;
   height: 0;
@@ -350,22 +335,14 @@ body.touch-mode .touch-deck > * {
 }
 
 @keyframes confetti-pop {
-  0% {
-    transform: translate(0, 0) rotate(0deg) scale(0.4);
-    opacity: 1;
-  }
-  70% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(1);
-    opacity: 0;
-  }
+  0% { transform: translate(0, 0) rotate(0deg) scale(0.4); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(1); opacity: 0; }
 }
 
 .reveal-stage {
   position: relative;
-  height: 194px;
+  height: 186px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -373,14 +350,12 @@ body.touch-mode .touch-deck > * {
 }
 
 .voucher-frame {
-  position: relative;
   width: 100%;
-  max-width: 320px;
-  aspect-ratio: 16 / 9.6;
+  aspect-ratio: 16 / 9;
   border-radius: 14px;
   overflow: hidden;
-  border: 1px solid rgba(9, 9, 11, 0.08);
-  box-shadow: 0 12px 30px rgba(9, 9, 11, 0.16);
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 10px 26px rgba(9, 9, 11, 0.14);
   transform: scale(0.32) translateY(10px);
   opacity: 0;
   transition: transform 0.52s cubic-bezier(0.18, 1.12, 0.32, 1), opacity 0.32s ease;
@@ -393,92 +368,15 @@ body.touch-mode .touch-deck > * {
   object-fit: cover;
 }
 
-.voucher-overlay {
-  display: none;
-  position: absolute;
-  inset: 0;
-  padding: 13px 14px;
-  flex-direction: column;
-  justify-content: space-between;
-  text-align: left;
-  background: linear-gradient(90deg, rgba(9, 9, 11, 0.72) 0%, rgba(9, 9, 11, 0.25) 54%, transparent 78%);
-  pointer-events: none;
-}
-
-.voucher-frame.has-photo .voucher-overlay {
-  display: flex;
-}
-
-.vo-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.vo-badge {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.9px;
-  color: #f4f4f5;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(9, 9, 11, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(6px);
-}
-
-.vo-rarity {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #18181b;
-}
-
-.vo-rarity[data-rarity='legendary'] {
-  background: #fef3c7;
-  color: #78350f;
-}
-
-.vo-copy {
-  max-width: 55%;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-bottom: 4px;
-}
-
-.vo-copy strong {
-  font-size: 15.5px;
-  line-height: 1.18;
-  font-weight: 800;
-  color: #ffffff;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
-}
-
-.vo-copy span {
-  font-size: 10.5px;
-  font-weight: 500;
-  color: rgba(244, 244, 245, 0.86);
-}
-
-.voucher-sheen {
-  display: none;
-}
-
 .reveal-overlay.stage-open .voucher-frame {
   transform: scale(1) translateY(0);
   opacity: 1;
 }
 
-/* 3D-Shaded Splitting Capsule */
 .reveal-capsule {
   position: absolute;
-  width: 162px;
-  height: 162px;
+  width: 156px;
+  height: 156px;
   --cap-color: #16c76d;
   pointer-events: none;
   z-index: 4;
@@ -488,8 +386,8 @@ body.touch-mode .touch-deck > * {
 .cap-half {
   position: absolute;
   left: 0;
-  width: 162px;
-  height: 81px;
+  width: 156px;
+  height: 78px;
   overflow: hidden;
   transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
 }
@@ -498,8 +396,8 @@ body.touch-mode .touch-deck > * {
   content: '';
   position: absolute;
   left: 0;
-  width: 162px;
-  height: 162px;
+  width: 156px;
+  height: 156px;
   border-radius: 50%;
   background:
     radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 32%),
@@ -543,11 +441,11 @@ body.touch-mode .touch-deck > * {
   transform: scaleX(1.04);
 }
 .reveal-overlay.stage-open .cap-top {
-  transform: translateY(-78px) rotate(-14deg) scale(0.9);
+  transform: translateY(-76px) rotate(-14deg) scale(0.9);
   opacity: 0.65;
 }
 .reveal-overlay.stage-open .cap-bottom {
-  transform: translateY(78px) rotate(12deg) scale(0.9);
+  transform: translateY(76px) rotate(12deg) scale(0.9);
   opacity: 0.65;
 }
 .reveal-overlay.stage-open .cap-crack {
@@ -581,7 +479,7 @@ body.touch-mode .touch-deck > * {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .reveal-player {
@@ -621,36 +519,28 @@ body.touch-mode .touch-deck > * {
 
 .reveal-heading {
   margin: 0 0 4px;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 800;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.5px;
   color: #09090b;
 }
 
 .reveal-prize-name {
-  margin: 0 0 2px;
-  font-size: 18px;
-  font-weight: 700;
-  color: #18181b;
-}
-
-.reveal-prize-sub {
   margin: 0 0 14px;
-  font-size: 13px;
-  font-weight: 400;
-  color: #71717a;
+  font-size: 17px;
+  font-weight: 600;
+  color: #27272a;
 }
 
-/* Clean Neutral Claim Code Box (Zero Neon Glow, Zero Notches) */
 .claim-ticket {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
+  padding: 11px 14px;
   border-radius: 12px;
   background: #f4f4f5;
   border: 1px solid #e4e4e7;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .claim-label {
@@ -668,15 +558,9 @@ body.touch-mode .touch-deck > * {
   color: #09090b;
 }
 
-.reveal-sub {
-  margin: 0 0 16px;
-  font-size: 12.5px;
-  color: #71717a;
-}
-
 .reveal-cta {
   width: 100%;
-  height: 46px;
+  height: 44px;
   border: none;
   border-radius: 12px;
   background: #18181b;
@@ -696,7 +580,7 @@ body.touch-mode .touch-deck > * {
 }
 
 /* =========================================================
-   Clean White QR Pairing Modal
+   Clean Compact White QR Pairing Modal
    ========================================================= */
 .modal-backdrop {
   position: absolute;
@@ -706,7 +590,7 @@ body.touch-mode .touch-deck > * {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(9, 9, 11, 0.62);
+  background: rgba(9, 9, 11, 0.58);
   backdrop-filter: blur(8px);
   opacity: 0;
   pointer-events: none;
@@ -719,10 +603,10 @@ body.touch-mode .touch-deck > * {
 }
 
 .qr-card {
-  width: min(376px, 94%);
+  width: min(312px, 90%);
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
-  padding: 20px;
+  padding: 18px;
   border-radius: 20px;
   background: #ffffff;
   color: #09090b;
@@ -736,27 +620,26 @@ body.touch-mode .touch-deck > * {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 14px;
 }
 
 .qr-header h3 {
   margin: 0;
-  font-size: 16.5px;
+  font-size: 16px;
   font-weight: 700;
   color: #09090b;
-  text-align: left;
   letter-spacing: -0.2px;
 }
 
 .close-x {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
   border: 1px solid #e4e4e7;
   background: #f4f4f5;
   color: #52525b;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -768,19 +651,11 @@ body.touch-mode .touch-deck > * {
   color: #09090b;
 }
 
-.qr-desc {
-  margin: 0 0 14px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: #52525b;
-  text-align: left;
-}
-
 .qr-box {
-  width: 224px;
-  height: 224px;
-  margin: 0 auto 10px;
-  padding: 10px;
+  width: 216px;
+  height: 216px;
+  margin: 0 auto 12px;
+  padding: 8px;
   border-radius: 14px;
   background: #ffffff;
   border: 1px solid #e4e4e7;
@@ -795,14 +670,6 @@ body.touch-mode .touch-deck > * {
   display: block;
 }
 
-.qr-url {
-  margin: 0 0 12px;
-  font-family: ui-monospace, 'SF Mono', monospace;
-  font-size: 11px;
-  color: #52525b;
-  word-break: break-all;
-}
-
 .qr-meta {
   display: flex;
   justify-content: space-between;
@@ -812,36 +679,13 @@ body.touch-mode .touch-deck > * {
   border: 1px solid #e4e4e7;
   font-size: 12px;
   color: #52525b;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .qr-meta strong {
   color: #09090b;
   font-family: ui-monospace, monospace;
   letter-spacing: 0.8px;
-}
-
-.qr-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.qr-touch-cta {
-  width: 100%;
-  height: 42px;
-  border-radius: 10px;
-  border: none;
-  background: #18181b;
-  color: #ffffff;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.qr-touch-cta:hover {
-  background: #27272a;
 }
 
 .qr-link {
@@ -851,9 +695,8 @@ body.touch-mode .touch-deck > * {
   width: 100%;
   height: 40px;
   border-radius: 10px;
-  background: #f4f4f5;
-  border: 1px solid #e4e4e7;
-  color: #18181b;
+  background: #18181b;
+  color: #ffffff;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -861,39 +704,17 @@ body.touch-mode .touch-deck > * {
 }
 
 .qr-link:hover {
-  background: #e4e4e7;
+  background: #27272a;
 }
 
-.qr-skip {
-  width: 100%;
-  height: 36px;
-  border-radius: 10px;
-  background: transparent;
-  border: none;
-  color: #71717a;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.qr-skip:hover {
-  color: #09090b;
-  background: #f4f4f5;
-}
-
-@media (max-width: 400px) {
+@media (max-width: 380px) {
   .t-stick-zone {
-    width: 96px;
-    height: 96px;
+    width: 94px;
+    height: 94px;
   }
   .t-stick-ring {
-    width: 92px;
-    height: 92px;
-  }
-  .t-winch-btn {
-    width: 56px;
-    height: 40px;
-    font-size: 11px;
+    width: 90px;
+    height: 90px;
   }
   .t-grab-btn {
     width: 82px;

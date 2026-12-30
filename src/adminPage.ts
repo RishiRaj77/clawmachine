@@ -35,9 +35,9 @@ const rowEls = new Map<
 >();
 
 function formatSizeLabel(r: number): string {
-  if (r <= 0.205) return `Small (${r.toFixed(2)})`;
-  if (r >= 0.255) return `Large (${r.toFixed(2)})`;
-  return `Normal (${r.toFixed(2)})`;
+  if (r <= 0.205) return 'Small';
+  if (r >= 0.255) return 'Large';
+  return 'Normal';
 }
 
 function setStatus(text: string, ok = false): void {
@@ -61,13 +61,13 @@ function updatePercentages(): void {
 
 function syncUiFromDraft(): void {
   ballCountInput.value = String(draft.ballCount);
-  ballCountVal.textContent = `${draft.ballCount} balls`;
+  ballCountVal.textContent = String(draft.ballCount);
 
   ballSizeInput.value = draft.ballRadius.toFixed(3);
   ballSizeVal.textContent = formatSizeLabel(draft.ballRadius);
 
   gripInput.value = String(draft.gripStrength);
-  gripVal.textContent = draft.gripStrength >= 99 ? '100% (No Slip)' : `${draft.gripStrength}%`;
+  gripVal.textContent = `${draft.gripStrength}%`;
 
   freePlayCheck.checked = draft.freePlay;
 
@@ -78,7 +78,7 @@ function syncUiFromDraft(): void {
     entry.weightInput.value = String(draft.prizeWeights[p.id] ?? p.weight);
     const customUrl = draft.prizePhotos[p.id];
     entry.thumb.src = customUrl || p.photoUrl || '';
-    entry.uploadText.textContent = customUrl ? 'Custom ✓' : 'Card Img';
+    entry.uploadText.textContent = customUrl ? 'Custom' : 'Image';
     entry.uploadLabel.classList.toggle('has-custom', Boolean(customUrl));
   }
   updatePercentages();
@@ -110,41 +110,19 @@ function buildGiftRows(): void {
     nameInput.className = 'text-input gift-name';
     nameInput.maxLength = 32;
     nameInput.value = draft.prizeNames[prize.id] ?? prize.name;
-    nameInput.ariaLabel = `${prize.name} display name`;
+    nameInput.ariaLabel = prize.name;
     nameInput.addEventListener('input', () => {
       draft.prizeNames[prize.id] = nameInput.value;
-      setStatus('Unsaved changes');
+      setStatus('Unsaved');
     });
-
-    const uploadLabel = document.createElement('label');
-    uploadLabel.className = 'upload-btn';
-    uploadLabel.title = 'Upload custom card image';
-    const uploadText = document.createElement('span');
-    uploadText.textContent = draft.prizePhotos[prize.id] ? 'Custom ✓' : 'Card Img';
-    const fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = 'image/*';
-    fileInput.hidden = true;
-    fileInput.addEventListener('change', async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-      const dataUrl = await compressCardImage(file);
-      if (dataUrl) {
-        draft.prizePhotos[prize.id] = dataUrl;
-        thumb.src = dataUrl;
-        uploadText.textContent = 'Custom ✓';
-        uploadLabel.classList.add('has-custom');
-        setStatus('Custom card image ready — click Apply');
-      }
-      fileInput.value = '';
-    });
-    uploadLabel.append(uploadText, fileInput);
-    if (draft.prizePhotos[prize.id]) uploadLabel.classList.add('has-custom');
 
     const pctBadge = document.createElement('span');
     pctBadge.className = 'gift-pct';
 
-    top.append(dot, nameInput, uploadLabel, pctBadge);
+    top.append(dot, nameInput, pctBadge);
+
+    const bottom = document.createElement('div');
+    bottom.className = 'gift-bottom';
 
     const weightInput = document.createElement('input');
     weightInput.type = 'range';
@@ -156,12 +134,38 @@ function buildGiftRows(): void {
     weightInput.addEventListener('input', () => {
       draft.prizeWeights[prize.id] = Number(weightInput.value);
       updatePercentages();
-      setStatus('Unsaved changes');
+      setStatus('Unsaved');
     });
 
-    main.append(top, weightInput);
+    const uploadLabel = document.createElement('label');
+    uploadLabel.className = 'upload-btn';
+    const uploadText = document.createElement('span');
+    uploadText.textContent = draft.prizePhotos[prize.id] ? 'Custom' : 'Image';
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+    fileInput.hidden = true;
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      const dataUrl = await compressCardImage(file);
+      if (dataUrl) {
+        draft.prizePhotos[prize.id] = dataUrl;
+        thumb.src = dataUrl;
+        uploadText.textContent = 'Custom';
+        uploadLabel.classList.add('has-custom');
+        setStatus('Unsaved');
+      }
+      fileInput.value = '';
+    });
+    uploadLabel.append(uploadText, fileInput);
+    if (draft.prizePhotos[prize.id]) uploadLabel.classList.add('has-custom');
+
+    bottom.append(weightInput, uploadLabel);
+    main.append(top, bottom);
     row.append(thumb, main);
     giftListEl.appendChild(row);
+
     rowEls.set(prize.id, {
       row,
       thumb,
@@ -187,26 +191,23 @@ function commitConfig(respawnPit: boolean, label: string): void {
   setStatus(label, true);
 }
 
-// Remote Room Connection (optional live sync to another device's cabinet screen)
 function connectRoom(code: string): void {
   const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!clean) return;
   roomInput.value = clean;
   remoteTransport?.close();
   syncDot.classList.remove('online');
-  syncDesc.textContent = `Connecting to Room ${clean}…`;
+  syncDesc.textContent = `Room ${clean}…`;
 
   remoteTransport = createControllerTransport(clean, {
     onOpen() {
       syncDot.classList.add('online');
-      syncDesc.textContent = `Live paired to Room ${clean} — Apply pushes straight to the cabinet.`;
+      syncDesc.textContent = `Synced · ${clean}`;
     },
-    onMessage() {
-      // Admin only sends config updates
-    },
+    onMessage() {},
     onClose() {
       syncDot.classList.remove('online');
-      syncDesc.textContent = `Disconnected from Room ${clean} — retrying…`;
+      syncDesc.textContent = `Reconnecting · ${clean}`;
     },
   });
 }
@@ -217,37 +218,37 @@ if (roomParam) connectRoom(roomParam);
 
 ballCountInput.addEventListener('input', () => {
   draft.ballCount = Number(ballCountInput.value);
-  ballCountVal.textContent = `${draft.ballCount} balls`;
-  setStatus('Unsaved changes');
+  ballCountVal.textContent = String(draft.ballCount);
+  setStatus('Unsaved');
 });
 
 ballSizeInput.addEventListener('input', () => {
   draft.ballRadius = Number(ballSizeInput.value);
   ballSizeVal.textContent = formatSizeLabel(draft.ballRadius);
-  setStatus('Unsaved changes');
+  setStatus('Unsaved');
 });
 
 gripInput.addEventListener('input', () => {
   draft.gripStrength = Number(gripInput.value);
-  gripVal.textContent = draft.gripStrength >= 99 ? '100% (No Slip)' : `${draft.gripStrength}%`;
-  setStatus('Unsaved changes');
+  gripVal.textContent = `${draft.gripStrength}%`;
+  setStatus('Unsaved');
 });
 
 freePlayCheck.addEventListener('change', () => {
   draft.freePlay = freePlayCheck.checked;
-  setStatus('Unsaved changes');
+  setStatus('Unsaved');
 });
 
 document.getElementById('adm-preset-balanced')!.addEventListener('click', () => {
   for (const p of PRIZES) draft.prizeWeights[p.id] = p.weight;
   syncUiFromDraft();
-  setStatus('Balanced preset loaded');
+  setStatus('Unsaved');
 });
 
 document.getElementById('adm-preset-equal')!.addEventListener('click', () => {
   for (const p of PRIZES) draft.prizeWeights[p.id] = 25;
   syncUiFromDraft();
-  setStatus('Equal probability preset loaded');
+  setStatus('Unsaved');
 });
 
 document.getElementById('adm-preset-jackpot')!.addEventListener('click', () => {
@@ -255,21 +256,21 @@ document.getElementById('adm-preset-jackpot')!.addEventListener('click', () => {
     draft.prizeWeights[p.id] = p.rarity === 'legendary' || p.rarity === 'epic' ? 40 : 10;
   }
   syncUiFromDraft();
-  setStatus('VIP boost preset loaded');
+  setStatus('Unsaved');
 });
 
 document.getElementById('adm-apply')!.addEventListener('click', () => {
-  commitConfig(true, `Applied & synced (${draft.ballCount} balls · ${draft.gripStrength}% grip)`);
+  commitConfig(true, 'Saved');
 });
 
 document.getElementById('adm-shuffle')!.addEventListener('click', () => {
-  commitConfig(true, 'Pit shuffled & respawned');
+  commitConfig(true, 'Shuffled');
 });
 
 document.getElementById('adm-reset')!.addEventListener('click', () => {
   draft = createDefaultConfig();
   syncUiFromDraft();
-  commitConfig(true, 'Reset to factory defaults');
+  commitConfig(true, 'Restored');
 });
 
 async function compressCardImage(file: File): Promise<string | null> {

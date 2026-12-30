@@ -10,11 +10,10 @@
   <body>
     <div id="app">
       <div class="cabinet-shell">
-        <!-- Pure Full-Bleed 9:16 3D Claw Machine Stage -->
         <div id="stage" aria-label="3D Claw Machine Stage"></div>
 
-        <!-- Subtle Low-Opacity Full Screen Button ONLY -->
-        <button class="fs-only-btn" id="btn-fullscreen" type="button" title="Toggle Full Screen (F)" aria-label="Toggle Full Screen" aria-pressed="false">
+        <!-- Low-Opacity Full Screen Button ONLY -->
+        <button class="fs-only-btn" id="btn-fullscreen" type="button" title="Full Screen (F)" aria-label="Toggle Full Screen" aria-pressed="false">
           <svg id="fs-icon-enter" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
           </svg>
@@ -23,28 +22,16 @@
           </svg>
         </button>
 
-        <!-- Subtle Temporary Status Toast -->
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-        <!-- Clean Floating Matte-White Prize Reveal Modal -->
+        <!-- Clean Minimal Prize Reveal Card -->
         <section class="reveal-overlay" id="reveal-overlay" aria-hidden="true" role="dialog" aria-modal="true">
           <div class="reveal-card" data-reveal-card>
             <div class="reveal-confetti" data-reveal-confetti aria-hidden="true"></div>
 
             <div class="reveal-stage">
               <div class="voucher-frame" data-voucher-frame>
-                <img data-voucher-img src="" alt="Prize Voucher" />
-                <div class="voucher-overlay" data-voucher-overlay>
-                  <div class="vo-top">
-                    <span class="vo-badge">PRIZE VOUCHER</span>
-                    <span class="vo-rarity" data-vo-rarity>EPIC</span>
-                  </div>
-                  <div class="vo-copy">
-                    <strong data-vo-title>OpenTune Pro Earbuds</strong>
-                    <span data-vo-sub>Wireless Spatial Audio</span>
-                  </div>
-                </div>
-                <div class="voucher-sheen" aria-hidden="true"></div>
+                <img data-voucher-img src="" alt="Prize" />
               </div>
 
               <div class="reveal-capsule" data-reveal-capsule>
@@ -56,50 +43,39 @@
 
             <div class="reveal-details">
               <div class="reveal-meta-row">
-                <span class="reveal-player" data-player-tag>Player · P1</span>
+                <span class="reveal-player" data-player-tag>Player</span>
                 <span class="reveal-rarity" data-rarity-pill>EPIC</span>
               </div>
               <h2 class="reveal-heading">Congratulations!</h2>
               <p class="reveal-prize-name" data-prize-title>OpenTune Pro Earbuds</p>
-              <p class="reveal-prize-sub" data-prize-sub>Wireless Spatial Audio</p>
 
               <div class="claim-ticket">
-                <span class="claim-label">CLAIM CODE</span>
+                <span class="claim-label">CODE</span>
                 <strong data-claim-code>CLW-8F3K9A</strong>
               </div>
 
-              <p class="reveal-sub" data-phone-hint>Check claim code on your phone</p>
               <button class="reveal-cta" type="button" data-reveal-dismiss>Play Again</button>
             </div>
           </div>
         </section>
 
-        <!-- Auto-Popup QR Pairing Modal -->
+        <!-- Clean Minimal QR Pairing Modal -->
         <section class="modal-backdrop" id="qr-modal" aria-hidden="true" role="dialog" aria-modal="true">
           <div class="qr-card">
             <div class="qr-header">
-              <h3>Scan to Control With Your Phone</h3>
+              <h3>Scan to Play</h3>
               <button class="close-x" id="qr-close" type="button" aria-label="Close">✕</button>
             </div>
-            <p class="qr-desc">
-              Point your phone camera at this QR code to steer the claw and receive prize claim codes directly on your screen.
-            </p>
             <div class="qr-box">
               <img id="qr-img" alt="Phone controller QR code" />
             </div>
-            <p class="qr-url" id="qr-url">Generating link…</p>
             <div class="qr-meta">
               <span>Room <strong id="qr-room">----</strong></span>
-              <span id="qr-status">Waiting for phone…</span>
+              <span id="qr-status">Waiting…</span>
             </div>
-            <div class="qr-actions">
-              <a class="qr-link" id="qr-direct-link" href="/controller" target="_blank" rel="noopener">
-                Open Phone Controller
-              </a>
-              <button class="qr-skip" id="qr-skip" type="button">
-                Close
-              </button>
-            </div>
+            <a class="qr-link" id="qr-direct-link" href="/controller" target="_blank" rel="noopener">
+              Open Controller
+            </a>
           </div>
         </section>
       </div>

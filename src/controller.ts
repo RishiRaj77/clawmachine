@@ -27,10 +27,7 @@ const subReadout = document.getElementById('sub-readout') as HTMLElement;
 
 const winSheet = document.getElementById('win-sheet') as HTMLElement;
 const sheetClose = document.getElementById('sheet-close') as HTMLButtonElement;
-const sheetVoucherWrap = document.getElementById('sheet-voucher-wrap') as HTMLElement;
 const sheetVoucher = document.getElementById('sheet-voucher') as HTMLImageElement;
-const sheetVoTitle = document.getElementById('sheet-vo-title') as HTMLElement;
-const sheetVoSub = document.getElementById('sheet-vo-sub') as HTMLElement;
 const sheetPrize = document.getElementById('sheet-prize') as HTMLElement;
 const sheetCode = document.getElementById('sheet-code') as HTMLElement;
 const sheetPlayAgain = document.getElementById('sheet-play-again') as HTMLButtonElement;
@@ -77,7 +74,7 @@ function send(msg: ControllerToHostMsg): void {
 function renderWallet(): void {
   walletCount.textContent = String(wins.length);
   if (wins.length === 0) {
-    walletList.innerHTML = '<li class="wallet-empty">Win a capsule to see your claim codes here.</li>';
+    walletList.innerHTML = '<li class="wallet-empty">No prizes yet</li>';
     return;
   }
   walletList.innerHTML = '';
@@ -99,10 +96,7 @@ function renderWallet(): void {
 function openWinSheet(record: WinRecord): void {
   wins.unshift(record);
   renderWallet();
-  sheetVoucherWrap.classList.toggle('has-photo', Boolean(record.prize.photoUrl));
   sheetVoucher.src = record.prize.photoUrl ?? renderPrizeVoucherDataUrl(record.prize);
-  sheetVoTitle.textContent = record.prize.name;
-  sheetVoSub.textContent = record.prize.subtitle;
   sheetPrize.textContent = record.prize.name;
   sheetCode.textContent = record.claimCode;
   winSheet.classList.add('visible');
@@ -125,15 +119,13 @@ function connect(): void {
     },
     onMessage(msg) {
       if (msg.type === 'connected') {
-        subReadout.textContent = msg.hostOnline
-          ? 'Live synced with claw cabinet!'
-          : 'Waiting for cabinet screen…';
+        subReadout.textContent = msg.hostOnline ? '' : 'Waiting for screen';
         return;
       }
 
       if (msg.type === 'host_offline') {
         connLed.classList.remove('online');
-        connText.textContent = 'Machine Offline';
+        connText.textContent = 'Offline';
         return;
       }
 
@@ -153,17 +145,10 @@ function connect(): void {
               ? 'CLAMP'
               : msg.phase === 'REVEAL'
                 ? 'AGAIN'
-                : 'BUSY';
-        btnCam.textContent = msg.cameraMode === 'side' ? 'View: Side' : 'View: Front';
-        btnAudio.textContent = msg.muted ? 'Sound: Off' : 'Sound: On';
-        subReadout.textContent =
-          msg.phase === 'IDLE'
-            ? `${msg.credits} plays · ${msg.wins} won · Aim, UP/DOWN & GRAB`
-            : msg.phase === 'DROPPING'
-              ? 'Tap CLAMP to stop early!'
-              : msg.phase === 'REVEAL'
-                ? 'Prize won! Tap AGAIN for next round'
-                : 'Watch the cabinet screen!';
+                : 'WAIT';
+        btnCam.textContent = msg.cameraMode === 'side' ? 'Front' : 'Side';
+        btnAudio.textContent = msg.muted ? 'Muted' : 'Sound';
+        subReadout.textContent = msg.phase === 'IDLE' ? `${msg.credits} plays` : '';
         return;
       }
 
@@ -174,8 +159,7 @@ function connect(): void {
 
       if (msg.type === 'miss') {
         buzz(45);
-        subReadout.textContent =
-          msg.reason === 'slipped' ? 'Slipped! Try centering over a capsule!' : 'Missed! Try again!';
+        subReadout.textContent = msg.reason === 'slipped' ? 'Slipped' : 'Missed';
       }
     },
     onClose() {
