@@ -35,7 +35,7 @@ export class ClawMachineApp {
   private claw!: ClawRig;
   private envTexture: THREE.Texture | null = null;
   private capsuleGeo!: THREE.SphereGeometry;
-  private capsuleMaterials = new Map<string, THREE.MeshPhysicalMaterial>();
+  private capsuleMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private capsuleBatches = new Map<string, THREE.InstancedMesh>();
   private batchCounts = new Map<string, number>();
 
@@ -129,7 +129,7 @@ export class ClawMachineApp {
     this.renderer.setPixelRatio(this.currentDpr);
     this.renderer.setSize(initW, initH);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = displayMode === 'holotube' ? 1.12 : 1.08;
+    this.renderer.toneMappingExposure = displayMode === 'holotube' ? 1.04 : 1.0;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
@@ -207,15 +207,14 @@ export class ClawMachineApp {
     if (this.capsuleMaterials.size === 0) {
       for (const prize of PRIZES) {
         const { map, bumpMap } = createCapsuleTexture(prize.capsuleHex);
-        const mat = new THREE.MeshPhysicalMaterial({
+        // Natural tactile satin-matte gachapon plastic (no harsh wet mirror clearcoat glare & faster GPU!)
+        const mat = new THREE.MeshStandardMaterial({
           map,
           bumpMap,
-          bumpScale: 0.011,
-          roughness: 0.15,
-          metalness: 0.04,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.05,
-          reflectivity: 0.92,
+          bumpScale: 0.009,
+          roughness: 0.44,
+          metalness: 0.02,
+          envMapIntensity: 0.55,
         });
         this.capsuleMaterials.set(prize.id, mat);
       }
@@ -282,22 +281,22 @@ export class ClawMachineApp {
     this.envTexture?.dispose();
     this.envTexture = createCabinetEnvironment(this.renderer, this.displayMode);
     this.scene.environment = this.envTexture;
-    this.scene.environmentIntensity = this.displayMode === 'holotube' ? 1.28 : 1.12;
+    this.scene.environmentIntensity = this.displayMode === 'holotube' ? 0.78 : 0.7;
   }
 
   private setupLighting(): void {
     const isTube = this.displayMode === 'holotube';
 
-    // Controlled fashion-studio hemisphere fill (deep plum shadows for sculptural 3D volume)
+    // Balanced fashion-studio hemisphere fill (natural matte shading + deep 3D shadows)
     const hemi = new THREE.HemisphereLight(
-      isTube ? 0xfff2f6 : 0xffeef4,
-      isTube ? 0x0a040c : 0x160a1a,
-      isTube ? 0.54 : 0.72,
+      isTube ? 0xfff5f8 : 0xfff2f6,
+      isTube ? 0x0c0610 : 0x180d1e,
+      isTube ? 0.62 : 0.78,
     );
     this.scene.add(hemi);
 
     // Primary overhead-front-right directional key light with tight 1024px PCF shadow frustum
-    const key = new THREE.DirectionalLight(0xfffaf8, isTube ? 3.05 : 2.8);
+    const key = new THREE.DirectionalLight(0xfffaf8, isTube ? 2.45 : 2.25);
     key.position.set(1.6, 6.8, 3.2);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
@@ -312,12 +311,12 @@ export class ClawMachineApp {
     cam.bottom = -1.1;
     this.scene.add(key);
 
-    // Dual Myntra signature rim lights (Magenta left, Coral-Gold right) for dramatic 3D edge separation
-    const rimLeft = new THREE.DirectionalLight(0xff3f6c, isTube ? 1.95 : 1.4);
+    // Soft dual Myntra rim lights (Magenta left, Coral right) — sculpts volume without blowing out highlights
+    const rimLeft = new THREE.DirectionalLight(0xff3f6c, isTube ? 1.25 : 0.95);
     rimLeft.position.set(-3.2, 3.8, -2.8);
     this.scene.add(rimLeft);
 
-    const rimRight = new THREE.DirectionalLight(0xff7a45, isTube ? 1.55 : 1.05);
+    const rimRight = new THREE.DirectionalLight(0xff7a45, isTube ? 1.0 : 0.75);
     rimRight.position.set(3.4, 3.2, -2.4);
     this.scene.add(rimRight);
   }

@@ -38,15 +38,15 @@ export function buildClawRig(): ClawRig {
     metalness: 0.65,
   });
   const gunmetalMat = new THREE.MeshStandardMaterial({
-    color: 0x26313d,
-    roughness: 0.32,
-    metalness: 0.88,
+    color: 0x262932,
+    roughness: 0.54,
+    metalness: 0.56,
     roughnessMap: brushed,
   });
   const chromeMat = new THREE.MeshStandardMaterial({
-    color: 0xd8e4ef,
-    roughness: 0.2,
-    metalness: 0.94,
+    color: 0xd6dce2,
+    roughness: 0.38,
+    metalness: 0.76,
     roughnessMap: brushed,
   });
   const rubberMat = new THREE.MeshStandardMaterial({

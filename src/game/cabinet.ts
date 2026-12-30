@@ -6,11 +6,11 @@ import {
   createCabinetWallTexture,
   createContactShadowTexture,
   createFloorDepthTexture,
-  createHolotubeBrandBadgeTexture,
   createMyntraFasciaTexture,
   createSideWallDepthTexture,
   createTargetReticleTexture,
   createTubeGlassTexture,
+  loadBrandLogoTexture,
 } from './textures';
 
 export interface CabinetRig {
@@ -42,22 +42,24 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
   const reticleTex = createTargetReticleTexture();
   const shadowTex = createContactShadowTexture();
   const floorTex = createFloorDepthTexture(mode);
-  disposables.push(brushedTex, reticleTex, shadowTex, floorTex);
+  const officialLogoTex = loadBrandLogoTexture('/myntra-logo-white.png');
+  disposables.push(brushedTex, reticleTex, shadowTex, floorTex, officialLogoTex);
 
   const w = CABINET.maxX - CABINET.minX;
   const d = CABINET.maxZ - CABINET.minZ;
   const h = CABINET.ceilingY - CABINET.floorY;
 
+  // Tactile matte-satin architectural metals (eliminates excessive wet mirror glare!)
   const frameMat = new THREE.MeshStandardMaterial({
     color: isTube ? 0x120b15 : 0x140c18,
-    roughness: 0.28,
-    metalness: 0.86,
+    roughness: 0.58,
+    metalness: 0.52,
     roughnessMap: brushedTex,
   });
   const chromeRailMat = new THREE.MeshStandardMaterial({
-    color: 0xeee8ed,
-    roughness: 0.14,
-    metalness: 0.96,
+    color: 0xe2dce2,
+    roughness: 0.36,
+    metalness: 0.78,
     roughnessMap: brushedTex,
   });
   // Signature Myntra Hot Pink LED material (left pillar, tube halo rings)
@@ -105,18 +107,16 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
   });
   const floorMat = new THREE.MeshStandardMaterial({
     map: floorTex,
-    roughness: isTube ? 0.26 : 0.3,
-    metalness: isTube ? 0.62 : 0.52,
+    roughness: isTube ? 0.56 : 0.62,
+    metalness: isTube ? 0.28 : 0.22,
   });
-  // Single-pass rose-tinted clearcoat acrylic (zero transmission double-render cost!)
-  const acrylicMat = new THREE.MeshPhysicalMaterial({
+  // Single-pass satin frosted acrylic (zero mirror clearcoat glare & zero transmission double-pass!)
+  const acrylicMat = new THREE.MeshStandardMaterial({
     color: 0xffd6e4,
-    roughness: 0.07,
-    metalness: 0.12,
+    roughness: 0.32,
+    metalness: 0.04,
     transparent: true,
-    opacity: 0.22,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
+    opacity: 0.2,
     depthWrite: false,
   });
   disposables.push(
@@ -146,33 +146,44 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
 
     const backWallMat = new THREE.MeshStandardMaterial({
       map: backWallTex,
-      roughness: 0.72,
-      metalness: 0.22,
+      roughness: 0.9,
+      metalness: 0.06,
     });
     const leftWallMat = new THREE.MeshStandardMaterial({
       map: leftSideTex,
-      roughness: 0.62,
-      metalness: 0.28,
+      roughness: 0.86,
+      metalness: 0.08,
     });
     const rightWallMat = new THREE.MeshStandardMaterial({
       map: rightSideTex,
-      roughness: 0.62,
-      metalness: 0.28,
+      roughness: 0.86,
+      metalness: 0.08,
     });
     const ribMat = new THREE.MeshStandardMaterial({
-      color: 0x26162c,
-      roughness: 0.34,
-      metalness: 0.78,
+      color: 0x24152a,
+      roughness: 0.62,
+      metalness: 0.45,
     });
     const fasciaMat = new THREE.MeshStandardMaterial({
       map: fasciaTex,
       emissive: new THREE.Color(0xffffff),
       emissiveMap: fasciaTex,
-      emissiveIntensity: 0.58,
-      roughness: 0.32,
-      metalness: 0.25,
+      emissiveIntensity: 0.4,
+      roughness: 0.78,
+      metalness: 0.06,
     });
-    disposables.push(backWallMat, leftWallMat, rightWallMat, ribMat, fasciaMat);
+    const backLogoMat = new THREE.MeshBasicMaterial({
+      map: officialLogoTex,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+    });
+    const fasciaLogoMat = new THREE.MeshBasicMaterial({
+      map: officialLogoTex,
+      transparent: true,
+      depthWrite: false,
+    });
+    disposables.push(backWallMat, leftWallMat, rightWallMat, ribMat, fasciaMat, backLogoMat, fasciaLogoMat);
 
     // Deep recessed back cavity wall (pushed 0.16m behind rear pillars for genuine architectural depth)
     const backDepthZ = CABINET.minZ - 0.16;
@@ -181,6 +192,12 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     backWall.position.set(0, h * 0.5, backDepthZ);
     backWall.receiveShadow = true;
     group.add(backWall);
+
+    // Subtle official Myntra watermark decal centered in upper recessed architectural bay
+    const backLogoGeo = new THREE.PlaneGeometry(1.78, 0.56);
+    const backLogo = new THREE.Mesh(backLogoGeo, backLogoMat);
+    backLogo.position.set(0, 2.95, backDepthZ + 0.02);
+    group.add(backLogo);
 
     // Physical recessed horizontal architectural slats on back wall (open bay behind Myntra mark)
     const backRibGeo = new THREE.BoxGeometry(w - 0.06, 0.045, 0.08);
@@ -289,6 +306,12 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     fasciaFace.position.set(0, CABINET.floorY - fasciaH * 0.5 + 0.04, CABINET.maxZ + 0.174);
     group.add(fasciaFace);
 
+    // Official Myntra logo mounted razor-sharp on the visible front lower fascia band
+    const fasciaLogoGeo = new THREE.PlaneGeometry(1.18, 0.37);
+    const fasciaLogo = new THREE.Mesh(fasciaLogoGeo, fasciaLogoMat);
+    fasciaLogo.position.set(0, CABINET.floorY - 0.19, CABINET.maxZ + 0.184);
+    group.add(fasciaLogo);
+
     // Top marquee bezel + crisp Myntra Pink hairline accent trim
     const topBezelGeo = new THREE.BoxGeometry(w + 0.44, 0.24, 0.24);
     const topBezel = new THREE.Mesh(topBezelGeo, frameMat);
@@ -347,6 +370,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
 
     disposables.push(
       backGeo,
+      backLogoGeo,
       backRibGeo,
       sideWallGeo,
       sideRibGeo,
@@ -361,6 +385,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
       chuteRimGeo,
       lowerBodyGeo,
       fasciaFaceGeo,
+      fasciaLogoGeo,
       topBezelGeo,
       topTrimGeo,
       pillarGeo,
@@ -376,8 +401,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     // =========================================================
     const tubeRadius = 2.08;
     const tubeGlassTex = createTubeGlassTexture();
-    const badgeTex = createHolotubeBrandBadgeTexture();
-    disposables.push(tubeGlassTex, badgeTex);
+    disposables.push(tubeGlassTex);
 
     // Circular stepped metallic pedestal base holding the ball pit
     const pedestalGeo = new THREE.CylinderGeometry(tubeRadius, tubeRadius + 0.14, 0.24, 48);
@@ -392,15 +416,15 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     lowerBase.position.set(0, CABINET.floorY - 0.4, 0);
     group.add(lowerBase);
 
-    // Crisp Myntra emblem badge centered cleanly on front circular pedestal skirt
-    const badgeGeo = new THREE.PlaneGeometry(1.12, 0.28);
+    // Crisp official Myntra logo centered cleanly on front circular pedestal skirt
+    const badgeGeo = new THREE.PlaneGeometry(1.06, 0.33);
     const badgeMat = new THREE.MeshBasicMaterial({
-      map: badgeTex,
+      map: officialLogoTex,
       transparent: true,
       depthWrite: false,
     });
     const badge = new THREE.Mesh(badgeGeo, badgeMat);
-    badge.position.set(0, CABINET.floorY - 0.13, tubeRadius + 0.14);
+    badge.position.set(0, CABINET.floorY - 0.14, tubeRadius + 0.18);
     badge.rotation.x = 0.16;
     group.add(badge);
 
