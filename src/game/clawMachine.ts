@@ -140,9 +140,9 @@ export class ClawMachineApp {
       this.scene.background = new THREE.Color(0x000000);
       this.scene.fog = null;
     } else {
-      // Deep atmospheric recess falloff inside Holobox cavity
-      this.scene.background = new THREE.Color(0x04080e);
-      this.scene.fog = new THREE.FogExp2(0x050b12, 0.044);
+      // Deep editorial Myntra plum-noir recess falloff inside Holobox cavity
+      this.scene.background = new THREE.Color(0x0c0710);
+      this.scene.fog = new THREE.FogExp2(0x100816, 0.042);
     }
 
     const aspect = initW / initH;
@@ -288,16 +288,16 @@ export class ClawMachineApp {
   private setupLighting(): void {
     const isTube = this.displayMode === 'holotube';
 
-    // Controlled hemisphere fill (kept deep so shadows & crevices carve strong 3D volume!)
+    // Controlled fashion-studio hemisphere fill (deep plum shadows for sculptural 3D volume)
     const hemi = new THREE.HemisphereLight(
-      isTube ? 0xdaf4ff : 0xcceeff,
-      isTube ? 0x02060c : 0x06111c,
-      isTube ? 0.52 : 0.72,
+      isTube ? 0xfff2f6 : 0xffeef4,
+      isTube ? 0x0a040c : 0x160a1a,
+      isTube ? 0.54 : 0.72,
     );
     this.scene.add(hemi);
 
-    // Primary overhead-front-right directional key light with tight 1024px PCF shadow frustum (4x faster than 2048px!)
-    const key = new THREE.DirectionalLight(0xfafdff, isTube ? 3.05 : 2.75);
+    // Primary overhead-front-right directional key light with tight 1024px PCF shadow frustum
+    const key = new THREE.DirectionalLight(0xfffaf8, isTube ? 3.05 : 2.8);
     key.position.set(1.6, 6.8, 3.2);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
@@ -312,17 +312,14 @@ export class ClawMachineApp {
     cam.bottom = -1.1;
     this.scene.add(key);
 
-    // Back-left luminous cyan rim light (separates foreground claw & balls from rear cavity / pure black!)
-    const rimLeft = new THREE.DirectionalLight(0x45e8ff, isTube ? 1.85 : 1.35);
+    // Dual Myntra signature rim lights (Magenta left, Coral-Gold right) for dramatic 3D edge separation
+    const rimLeft = new THREE.DirectionalLight(0xff3f6c, isTube ? 1.95 : 1.4);
     rimLeft.position.set(-3.2, 3.8, -2.8);
     this.scene.add(rimLeft);
 
-    // Holotube gets a crisp counter-rim on rear-right so spheres glow volumetrically in 360° void
-    if (isTube) {
-      const rimRight = new THREE.DirectionalLight(0x9be0ff, 1.45);
-      rimRight.position.set(3.4, 3.2, -2.4);
-      this.scene.add(rimRight);
-    }
+    const rimRight = new THREE.DirectionalLight(0xff7a45, isTube ? 1.55 : 1.05);
+    rimRight.position.set(3.4, 3.2, -2.4);
+    this.scene.add(rimRight);
   }
 
   private syncCapsuleInstances(alpha: number): void {
@@ -474,10 +471,10 @@ export class ClawMachineApp {
 
     switch (next) {
       case 'IDLE':
-        this.claw.setLedColor(0x00e5ff, 1.55);
+        this.claw.setLedColor(0xff3f6c, 1.65);
         break;
       case 'DROPPING':
-        this.claw.setLedColor(0xfbbf24, 1.75);
+        this.claw.setLedColor(0xfdb813, 1.8);
         break;
       case 'CLOSING':
         this.claw.setLedColor(0x22ff88, 1.9);
@@ -492,13 +489,13 @@ export class ClawMachineApp {
         break;
       case 'RELEASING':
       case 'CHUTE_WAIT':
-        this.claw.setLedColor(0x38bdf8, 1.85);
+        this.claw.setLedColor(0xff6b35, 1.85);
         break;
       case 'REVEAL':
-        this.claw.setLedColor(0xfacc15, 2.1);
+        this.claw.setLedColor(0xfdb813, 2.1);
         break;
       case 'RETURNING':
-        this.claw.setLedColor(0x00e5ff, 1.5);
+        this.claw.setLedColor(0xff3f6c, 1.55);
         break;
     }
 
@@ -589,7 +586,7 @@ export class ClawMachineApp {
     if (this.slipFlashTimer > 0) {
       this.slipFlashTimer = Math.max(0, this.slipFlashTimer - dt);
       if (this.slipFlashTimer === 0 && this.phase === 'IDLE') {
-        this.claw.setLedColor(0x00e5ff, 1.55);
+        this.claw.setLedColor(0xff3f6c, 1.65);
       }
     }
 
@@ -624,9 +621,9 @@ export class ClawMachineApp {
             maxManualCable,
           );
           if (winchDir > 0) {
-            this.claw.setLedColor(0xfbbf24, 1.7);
+            this.claw.setLedColor(0xfdb813, 1.75);
           } else {
-            this.claw.setLedColor(0x00e5ff, 1.55);
+            this.claw.setLedColor(0xff3f6c, 1.65);
           }
         } else if (this.cableLength > maxManualCable + 0.08) {
           this.cableLength = THREE.MathUtils.lerp(this.cableLength, maxManualCable, dt * 6);
@@ -943,11 +940,11 @@ export class ClawMachineApp {
     const isTube = this.displayMode === 'holotube';
     const baseDistZ = isTube
       ? isPortrait
-        ? 8.2
-        : 6.15
+        ? 8.65
+        : 6.3
       : isPortrait
-        ? 6.85
-        : 5.15;
+        ? 7.05
+        : 5.25;
 
     if (this.cameraMode === 'front') {
       const followX = (this.clawX - 0.1) * (isPortrait ? 0.11 : 0.16);
@@ -959,12 +956,12 @@ export class ClawMachineApp {
             : 0;
       const lookY =
         this.phase === 'DROPPING' || this.phase === 'CLOSING'
-          ? 1.56
+          ? 1.54
           : this.phase === 'CARRYING'
-            ? 2.26
+            ? 2.24
             : isTube
-              ? 2.08
-              : 1.98;
+              ? 1.82
+              : 1.78;
 
       this.tmpCamTargetPos.set(0.02 + followX, isTube ? 2.42 : 2.36, baseDistZ + zoomBias);
       this.tmpCamTargetLook.set(0.02 + followX * 0.45, lookY, 0.0);

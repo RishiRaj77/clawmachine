@@ -55,14 +55,14 @@ export function buildClawRig(): ClawRig {
     metalness: 0.08,
   });
   const ledMat = new THREE.MeshStandardMaterial({
-    color: 0x62f5ff,
-    emissive: new THREE.Color(0x00e5ff),
-    emissiveIntensity: 1.55,
+    color: 0xff8aa6,
+    emissive: new THREE.Color(0xff3f6c),
+    emissiveIntensity: 1.65,
     roughness: 0.16,
     metalness: 0.05,
   });
   const ledHaloMat = new THREE.MeshBasicMaterial({
-    color: 0x00e8ff,
+    color: 0xff3f6c,
     transparent: true,
     opacity: 0.28,
     depthWrite: false,
@@ -117,8 +117,8 @@ export function buildClawRig(): ClawRig {
   ledHalo.position.y = -0.355;
   head.add(ledHalo);
 
-  // Subtle local point light attached to LED collar (tints prongs & capsule without wall hotspot)
-  const clawLight = new THREE.PointLight(0x00e5ff, 0.65, 1.55, 2.0);
+  // Subtle local point light attached to LED collar (Myntra pink glow on prongs & capsule)
+  const clawLight = new THREE.PointLight(0xff3f6c, 0.65, 1.55, 2.0);
   clawLight.position.set(0, -0.58, 0);
   head.add(clawLight);
 

@@ -2,9 +2,65 @@ import * as THREE from 'three';
 import type { DisplayMode } from './types';
 
 /**
- * Generates a custom HDR-style procedural studio + neon IBL environment map
- * calibrated per display hardware:
- * - holobox: architectural recessed cabinet reflections (overhead softbox + cyan edge strips)
+ * Draws the iconic overlapping folded-ribbon Myntra "M" emblem cleanly in vector paths.
+ */
+function drawMyntraRibbonMark(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  h: number,
+  alpha = 1,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.globalAlpha = alpha;
+  const s = h / 100;
+  ctx.scale(s, s);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const drawCapsuleBar = (
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    w: number,
+    c1: string,
+    c2: string,
+  ) => {
+    const g = ctx.createLinearGradient(x1, y1, x2, y2);
+    g.addColorStop(0, c1);
+    g.addColorStop(1, c2);
+    ctx.strokeStyle = g;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+
+  // 1. Left outer rising stroke (Hot Pink -> Magenta)
+  drawCapsuleBar(-50, 36, -24, -36, 22, '#FF3F6C', '#E8245E');
+  // 2. Left inner descending fold (Coral Orange -> Warm Peach)
+  drawCapsuleBar(-24, -36, 2, 20, 21, '#FF6B35', '#FF9F29');
+  // 3. Right inner rising fold (Sunset Orange -> Golden Coral)
+  drawCapsuleBar(2, 20, 26, -36, 21, '#FDB813', '#FF5E62');
+  // 4. Right outer descending stroke (Signature Myntra Pink -> Deep Rose)
+  drawCapsuleBar(26, -36, 50, 36, 22, '#FF3F6C', '#D81B60');
+
+  // Subtle glossy overlap highlights at the 3 ribbon vertices
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.beginPath();
+  ctx.arc(-24, -36, 7, 0, Math.PI * 2);
+  ctx.arc(26, -36, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/**
+ * Generates a custom HDR-style procedural fashion-studio + Myntra magenta/coral IBL environment map:
+ * - holobox: luxury editorial boutique reflections (warm studio softbox + Myntra magenta/coral rim strips)
  * - holotube: high-contrast black-void studio rim reflections so capsules & chrome pop out of pure black
  */
 export function createCabinetEnvironment(
@@ -16,54 +72,57 @@ export function createCabinetEnvironment(
 
   const envScene = new THREE.Scene();
   const isTube = mode === 'holotube';
-  envScene.background = new THREE.Color(isTube ? 0x010204 : 0x040a10);
+  envScene.background = new THREE.Color(isTube ? 0x020103 : 0x0a060e);
 
   const roomGeo = new THREE.BoxGeometry(14, 14, 14);
   const roomMat = new THREE.MeshBasicMaterial({
-    color: isTube ? 0x020408 : 0x07101a,
+    color: isTube ? 0x040206 : 0x120a18,
     side: THREE.BackSide,
   });
   envScene.add(new THREE.Mesh(roomGeo, roomMat));
 
-  // Crisp overhead studio softbox (gives razor-sharp glossy highlights on sphere tops & chrome)
+  // Crisp overhead fashion-studio softbox (clean white-warm specular highlights on spheres & chrome)
   const topPanelMat = new THREE.MeshBasicMaterial({
-    color: isTube ? new THREE.Color(5.2, 5.5, 6.0) : new THREE.Color(4.4, 4.7, 5.0),
+    color: isTube ? new THREE.Color(5.4, 5.2, 5.6) : new THREE.Color(4.6, 4.5, 4.8),
   });
   const topMain = new THREE.Mesh(new THREE.PlaneGeometry(isTube ? 4.8 : 5.4, isTube ? 4.8 : 4.0), topPanelMat);
   topMain.position.set(0, 6.8, 0.4);
   topMain.rotation.x = Math.PI / 2;
   envScene.add(topMain);
 
-  // Sculptural upper-front key reflection card
+  // Sculptural upper-front neutral key reflection card
   const frontKeyMat = new THREE.MeshBasicMaterial({
-    color: isTube ? new THREE.Color(2.6, 2.9, 3.3) : new THREE.Color(2.1, 2.4, 2.7),
+    color: isTube ? new THREE.Color(2.8, 2.7, 2.9) : new THREE.Color(2.3, 2.2, 2.4),
   });
   const frontKey = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.8), frontKeyMat);
   frontKey.position.set(2.4, 3.4, 6.5);
   frontKey.lookAt(0, 0, 0);
   envScene.add(frontKey);
 
-  // Vertical edge rim strips (stronger dual rim separation on Holotube for floating 3D pop)
-  const cyanStripMat = new THREE.MeshBasicMaterial({
-    color: isTube ? new THREE.Color(1.4, 5.2, 6.2) : new THREE.Color(0.55, 4.2, 5.0),
+  // Signature Myntra vertical rim reflection strips (Magenta left, Warm Coral-Pink right)
+  const magentaStripMat = new THREE.MeshBasicMaterial({
+    color: isTube ? new THREE.Color(5.8, 1.3, 2.6) : new THREE.Color(4.8, 1.1, 2.2),
   });
-  const stripGeo = new THREE.PlaneGeometry(isTube ? 0.55 : 0.38, 11.0);
-  const stripCoords: [number, number, number, number][] = [
-    [-6.2, 0, 4.2, Math.PI * 0.35],
-    [6.2, 0, 4.2, -Math.PI * 0.35],
-    [-6.2, 0, -4.2, Math.PI * 0.65],
-    [6.2, 0, -4.2, -Math.PI * 0.65],
+  const coralStripMat = new THREE.MeshBasicMaterial({
+    color: isTube ? new THREE.Color(5.6, 2.2, 1.3) : new THREE.Color(4.6, 1.9, 1.1),
+  });
+  const stripGeo = new THREE.PlaneGeometry(isTube ? 0.52 : 0.38, 11.0);
+  const stripCoords: [number, number, number, number, boolean][] = [
+    [-6.2, 0, 4.2, Math.PI * 0.35, true],
+    [6.2, 0, 4.2, -Math.PI * 0.35, false],
+    [-6.2, 0, -4.2, Math.PI * 0.65, true],
+    [6.2, 0, -4.2, -Math.PI * 0.65, false],
   ];
-  for (const [x, y, z, ry] of stripCoords) {
-    const strip = new THREE.Mesh(stripGeo, cyanStripMat);
+  for (const [x, y, z, ry, isLeft] of stripCoords) {
+    const strip = new THREE.Mesh(stripGeo, isLeft ? magentaStripMat : coralStripMat);
     strip.position.set(x, y, z);
     strip.rotation.y = ry;
     envScene.add(strip);
   }
 
-  // Subtle floor bounce so chrome undersides retain metallic definition without washing out dark shadows
+  // Soft warm-rose floor bounce so chrome undersides retain luxury metallic sheen
   const bounceMat = new THREE.MeshBasicMaterial({
-    color: isTube ? new THREE.Color(0.22, 0.45, 0.62) : new THREE.Color(0.24, 0.52, 0.65),
+    color: isTube ? new THREE.Color(0.45, 0.2, 0.32) : new THREE.Color(0.5, 0.24, 0.36),
   });
   const bounce = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), bounceMat);
   bounce.position.set(0, -6.5, 0);
@@ -75,7 +134,8 @@ export function createCabinetEnvironment(
   roomMat.dispose();
   topPanelMat.dispose();
   frontKeyMat.dispose();
-  cyanStripMat.dispose();
+  magentaStripMat.dispose();
+  coralStripMat.dispose();
   stripGeo.dispose();
   bounceMat.dispose();
   pmrem.dispose();
@@ -143,23 +203,20 @@ export function createCapsuleTexture(baseColorHex: number): {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Crisp glossy white equatorial band
   const bandHalf = 15;
   const midY = h / 2;
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = '#fffafb';
   ctx.fillRect(0, midY - bandHalf, w, bandHalf * 2);
 
   ctx.fillStyle = 'rgba(0,0,0,0.14)';
   ctx.fillRect(0, midY - bandHalf, w, 2);
   ctx.fillRect(0, midY + bandHalf - 2, w, 2);
 
-  // Equator seam groove
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.48)';
+  ctx.fillStyle = 'rgba(20, 12, 24, 0.48)';
   ctx.fillRect(0, midY - 2, w, 4);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
   ctx.fillRect(0, midY + 2, w, 2);
 
-  // Vent holes near top pole
   ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
   ctx.beginPath();
   ctx.arc(w * 0.25, 26, 4.5, 0, Math.PI * 2);
@@ -187,9 +244,9 @@ export function createCapsuleTexture(baseColorHex: number): {
 }
 
 /**
- * Deep recessed Holobox back-wall texture with realistic corner ambient occlusion,
- * recessed architectural bay seams, and subtle vertical edge illumination so the
- * rear plane visually recedes behind the claw & capsule pile.
+ * Deep recessed Myntra editorial noir-plum Holobox back wall with subtle
+ * architectural panel seams, corner AO, magenta/coral vertical edge wash,
+ * and understated embossed Myntra "M" + wordmark focal emblem.
  */
 export function createCabinetWallTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -197,24 +254,24 @@ export function createCabinetWallTexture(): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  // Deep architectural slate base (darker than foreground so mid-ground claw & balls pop!)
+  // Deep luxury editorial plum-noir gradient
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#132431');
-  grad.addColorStop(0.45, '#0e1b26');
-  grad.addColorStop(1, '#070e15');
+  grad.addColorStop(0, '#221329');
+  grad.addColorStop(0.48, '#170d1d');
+  grad.addColorStop(1, '#0b0610');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle radial overhead spotlight falloff on upper center of back wall
-  const spot = ctx.createRadialGradient(256, 130, 18, 256, 195, 290);
-  spot.addColorStop(0, 'rgba(130, 225, 255, 0.14)');
-  spot.addColorStop(0.55, 'rgba(30, 135, 175, 0.05)');
+  // Subtle warm-rose studio halo behind upper center
+  const spot = ctx.createRadialGradient(256, 155, 16, 256, 200, 270);
+  spot.addColorStop(0, 'rgba(255, 63, 108, 0.16)');
+  spot.addColorStop(0.5, 'rgba(255, 107, 53, 0.06)');
   spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = spot;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Architectural vertical + horizontal recessed panel grid
-  ctx.strokeStyle = 'rgba(2, 6, 10, 0.62)';
+  // Architectural vertical + horizontal recessed seams
+  ctx.strokeStyle = 'rgba(4, 2, 8, 0.64)';
   ctx.lineWidth = 3;
   for (const x of [128, 256, 384]) {
     ctx.beginPath();
@@ -229,8 +286,7 @@ export function createCabinetWallTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // Micro specular bevels next to grooves
-  ctx.strokeStyle = 'rgba(140, 220, 245, 0.08)';
+  ctx.strokeStyle = 'rgba(255, 145, 175, 0.08)';
   ctx.lineWidth = 1;
   for (const x of [130, 258, 386]) {
     ctx.beginPath();
@@ -245,32 +301,44 @@ export function createCabinetWallTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // Baked perimeter corner ambient occlusion (instant 3D box depth cue!)
-  const aoTop = ctx.createLinearGradient(0, 0, 0, 92);
+  // Tasteful low-contrast embossed Myntra ribbon watermark centered cleanly inside upper bay
+  drawMyntraRibbonMark(ctx, 256, 126, 72, 0.34);
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 234, 242, 0.30)';
+  ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('M Y N T R A', 256, 180);
+  ctx.restore();
+
+  // Baked perimeter corner ambient occlusion for unmistakable 3D recess depth
+  const aoTop = ctx.createLinearGradient(0, 0, 0, 90);
   aoTop.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
   aoTop.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = aoTop;
-  ctx.fillRect(0, 0, 512, 92);
+  ctx.fillRect(0, 0, 512, 90);
 
   const aoBot = ctx.createLinearGradient(0, 512, 0, 390);
-  aoBot.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
+  aoBot.addColorStop(0, 'rgba(0, 0, 0, 0.86)');
   aoBot.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = aoBot;
   ctx.fillRect(0, 390, 512, 122);
 
-  const aoLeft = ctx.createLinearGradient(0, 0, 96, 0);
-  aoLeft.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
-  aoLeft.addColorStop(0.35, 'rgba(0, 210, 245, 0.14)');
+  // Left magenta wash + corner AO
+  const aoLeft = ctx.createLinearGradient(0, 0, 108, 0);
+  aoLeft.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
+  aoLeft.addColorStop(0.32, 'rgba(255, 63, 108, 0.19)');
   aoLeft.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = aoLeft;
-  ctx.fillRect(0, 0, 96, 512);
+  ctx.fillRect(0, 0, 108, 512);
 
-  const aoRight = ctx.createLinearGradient(512, 0, 416, 0);
-  aoRight.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
-  aoRight.addColorStop(0.35, 'rgba(0, 210, 245, 0.14)');
+  // Right coral-pink wash + corner AO
+  const aoRight = ctx.createLinearGradient(512, 0, 404, 0);
+  aoRight.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
+  aoRight.addColorStop(0.32, 'rgba(255, 107, 53, 0.18)');
   aoRight.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = aoRight;
-  ctx.fillRect(416, 0, 96, 512);
+  ctx.fillRect(404, 0, 108, 512);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -278,8 +346,7 @@ export function createCabinetWallTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Receding side-wall texture with front-to-back depth gradient & perspective guide ribs
- * so the Holobox reads as a real physical 3D cavity receding behind the display glass.
+ * Receding Myntra side-wall texture with front-to-back depth gradient & perspective guide ribs.
  */
 export function createSideWallDepthTexture(flipU = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -287,25 +354,23 @@ export function createSideWallDepthTexture(flipU = false): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  // Front-to-back luminance falloff (brighter at glass entrance, deeper at rear corner)
   const depthGrad = ctx.createLinearGradient(flipU ? 512 : 0, 0, flipU ? 0 : 512, 0);
-  depthGrad.addColorStop(0, '#070f16');
-  depthGrad.addColorStop(0.55, '#11212e');
-  depthGrad.addColorStop(1, '#182f40');
+  depthGrad.addColorStop(0, '#0b0610');
+  depthGrad.addColorStop(0.55, '#190e20');
+  depthGrad.addColorStop(1, '#26152f');
   ctx.fillStyle = depthGrad;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Horizontal perspective-guiding architectural grooves pointing straight to vanishing point
   for (let i = 1; i <= 7; i++) {
     const y = Math.round((i / 8) * 512);
-    ctx.strokeStyle = 'rgba(2, 6, 10, 0.65)';
+    ctx.strokeStyle = 'rgba(4, 2, 8, 0.65)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(512, y);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(130, 230, 255, 0.11)';
+    ctx.strokeStyle = 'rgba(255, 128, 162, 0.12)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(0, y + 2);
@@ -313,9 +378,8 @@ export function createSideWallDepthTexture(flipU = false): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // Vertical bay dividers along Z depth
   for (const x of [170, 342]) {
-    ctx.strokeStyle = 'rgba(2, 6, 10, 0.55)';
+    ctx.strokeStyle = 'rgba(4, 2, 8, 0.56)';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(x, 0);
@@ -323,7 +387,6 @@ export function createSideWallDepthTexture(flipU = false): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // Strong top & bottom corner AO
   const aoTop = ctx.createLinearGradient(0, 0, 0, 84);
   aoTop.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
   aoTop.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -342,9 +405,112 @@ export function createSideWallDepthTexture(flipU = false): THREE.CanvasTexture {
 }
 
 /**
+ * Luxury branded lower cabinet fascia texture for Holobox — completely replaces
+ * the empty bottom black gap with a flagship Myntra boutique pedestal fascia.
+ */
+export function createMyntraFasciaTexture(): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Rich satin plum-charcoal architectural cabinet body
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#1e1226');
+  bg.addColorStop(0.28, '#160d1c');
+  bg.addColorStop(1, '#0d0712');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle ambient magenta-coral center sheen in upper visible band
+  const sheen = ctx.createRadialGradient(w * 0.5, 92, 20, w * 0.5, 92, 390);
+  sheen.addColorStop(0, 'rgba(255, 63, 108, 0.24)');
+  sheen.addColorStop(0.5, 'rgba(255, 107, 53, 0.08)');
+  sheen.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, w, h);
+
+  // Top iconic Myntra multi-tone signature gradient bar flush under glass sill
+  const bar = ctx.createLinearGradient(0, 0, w, 0);
+  bar.addColorStop(0, '#FF3F6C');
+  bar.addColorStop(0.32, '#FF6B35');
+  bar.addColorStop(0.55, '#FDB813');
+  bar.addColorStop(0.78, '#FF3F6C');
+  bar.addColorStop(1, '#E11D74');
+  ctx.fillStyle = bar;
+  ctx.fillRect(0, 0, w, 14);
+
+  // Sleek hairline separator below gradient bar
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+  ctx.fillRect(0, 16, w, 2);
+
+  // Subtle diagonal luxury satin pinstripe texture in background
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+  ctx.lineWidth = 2;
+  for (let x = -h; x < w + h; x += 28) {
+    ctx.beginPath();
+    ctx.moveTo(x, 18);
+    ctx.lineTo(x + 120, h);
+    ctx.stroke();
+  }
+
+  // Hero Myntra Brand Lockup positioned cleanly in the upper visible band of the lower fascia
+  const lockupY = 66;
+  drawMyntraRibbonMark(ctx, w * 0.5 - 118, lockupY, 56, 1.0);
+
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 46px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('MYNTRA', w * 0.5 - 64, lockupY + 2);
+  ctx.restore();
+
+  // Thin bottom architectural accent line below lockup
+  const subBar = ctx.createLinearGradient(w * 0.3, 0, w * 0.7, 0);
+  subBar.addColorStop(0, 'rgba(255, 63, 108, 0)');
+  subBar.addColorStop(0.5, 'rgba(255, 63, 108, 0.45)');
+  subBar.addColorStop(1, 'rgba(255, 107, 53, 0)');
+  ctx.fillStyle = subBar;
+  ctx.fillRect(w * 0.25, 114, w * 0.5, 2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Compact illuminated Myntra badge texture for the Holotube front circular pedestal bevel.
+ */
+export function createHolotubeBrandBadgeTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+
+  drawMyntraRibbonMark(ctx, w * 0.5 - 92, h * 0.5, 58, 1.0);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 46px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('MYNTRA', w * 0.5 - 40, h * 0.5 + 2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
  * Grounded architectural floor texture:
- * - holobox: receding architectural grid deck + perimeter AO
- * - holotube: radial brushed metallic circular pedestal with concentric depth grooves
+ * - holobox: receding charcoal-plum tiled deck + perimeter AO
+ * - holotube: radial brushed circular metallic pedestal with concentric Myntra-tinted rings
  */
 export function createFloorDepthTexture(mode: DisplayMode): THREE.CanvasTexture {
   const size = 512;
@@ -357,30 +523,28 @@ export function createFloorDepthTexture(mode: DisplayMode): THREE.CanvasTexture 
     const cx = size / 2;
     const cy = size / 2;
     const rad = ctx.createRadialGradient(cx, cy, 16, cx, cy, size * 0.5);
-    rad.addColorStop(0, '#182430');
-    rad.addColorStop(0.55, '#0e161f');
-    rad.addColorStop(0.88, '#070b10');
-    rad.addColorStop(1, '#020406');
+    rad.addColorStop(0, '#241428');
+    rad.addColorStop(0.55, '#140b18');
+    rad.addColorStop(0.88, '#09050c');
+    rad.addColorStop(1, '#020103');
     ctx.fillStyle = rad;
     ctx.fillRect(0, 0, size, size);
 
-    // Concentric machined depth rings
     for (const r of [68, 128, 186, 232]) {
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.62)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(130, 230, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 92, 138, 0.16)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.arc(cx, cy, r + 2, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Subtle radial brushed lines
-    ctx.strokeStyle = 'rgba(180, 235, 255, 0.04)';
+    ctx.strokeStyle = 'rgba(255, 165, 190, 0.045)';
     ctx.lineWidth = 1;
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
@@ -391,14 +555,13 @@ export function createFloorDepthTexture(mode: DisplayMode): THREE.CanvasTexture 
     }
   } else {
     const grad = ctx.createLinearGradient(0, 0, 0, size);
-    grad.addColorStop(0, '#070e15');
-    grad.addColorStop(0.55, '#101d28');
-    grad.addColorStop(1, '#162736');
+    grad.addColorStop(0, '#0c0712');
+    grad.addColorStop(0.55, '#180e20');
+    grad.addColorStop(1, '#23142e');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
 
-    // Subtle receding deck seams
-    ctx.strokeStyle = 'rgba(2, 6, 10, 0.65)';
+    ctx.strokeStyle = 'rgba(4, 2, 8, 0.65)';
     ctx.lineWidth = 3;
     for (let i = 1; i < 6; i++) {
       const p = Math.round((i / 6) * size);
@@ -409,7 +572,7 @@ export function createFloorDepthTexture(mode: DisplayMode): THREE.CanvasTexture 
       ctx.lineTo(size, p);
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(130, 225, 250, 0.08)';
+    ctx.strokeStyle = 'rgba(255, 128, 162, 0.09)';
     ctx.lineWidth = 1;
     for (let i = 1; i < 6; i++) {
       const p = Math.round((i / 6) * size) + 2;
@@ -421,7 +584,6 @@ export function createFloorDepthTexture(mode: DisplayMode): THREE.CanvasTexture 
       ctx.stroke();
     }
 
-    // Perimeter contact AO along all 4 walls
     const edge = 64;
     const g1 = ctx.createLinearGradient(0, 0, 0, edge);
     g1.addColorStop(0, 'rgba(0,0,0,0.82)');
@@ -454,8 +616,7 @@ export function createFloorDepthTexture(mode: DisplayMode): THREE.CanvasTexture 
 }
 
 /**
- * Subtle curved-cylinder specular glass sheen texture for Holotube:
- * completely clear across center, crisp slim optical rim streaks on curved tangents.
+ * Subtle curved-cylinder specular glass sheen texture for Holotube (rose-white optical rim).
  */
 export function createTubeGlassTexture(): THREE.CanvasTexture {
   const w = 512;
@@ -466,24 +627,22 @@ export function createTubeGlassTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, w, h);
 
-  // CylinderGeometry U wraps 0..1 around Y; tangents facing front camera sit at u≈0.25 and u≈0.75
   const streaks = [
-    { u: 0.23, width: 22, alpha: 0.24 },
-    { u: 0.26, width: 7, alpha: 0.42 },
-    { u: 0.74, width: 7, alpha: 0.42 },
-    { u: 0.77, width: 22, alpha: 0.24 },
+    { u: 0.23, width: 22, alpha: 0.22 },
+    { u: 0.26, width: 7, alpha: 0.4 },
+    { u: 0.74, width: 7, alpha: 0.4 },
+    { u: 0.77, width: 22, alpha: 0.22 },
   ];
   for (const s of streaks) {
     const cx = s.u * w;
     const g = ctx.createLinearGradient(cx - s.width, 0, cx + s.width, 0);
-    g.addColorStop(0, 'rgba(180, 244, 255, 0)');
-    g.addColorStop(0.5, `rgba(210, 248, 255, ${s.alpha})`);
-    g.addColorStop(1, 'rgba(180, 244, 255, 0)');
+    g.addColorStop(0, 'rgba(255, 160, 195, 0)');
+    g.addColorStop(0.5, `rgba(255, 224, 236, ${s.alpha})`);
+    g.addColorStop(1, 'rgba(255, 160, 195, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(cx - s.width, 0, s.width * 2, h);
   }
 
-  // Soft vertical fade near top & bottom rings
   ctx.globalCompositeOperation = 'destination-in';
   const vf = ctx.createLinearGradient(0, 0, 0, h);
   vf.addColorStop(0, 'rgba(255,255,255,0.2)');
@@ -522,7 +681,7 @@ export function createContactShadowTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Crisp downward target reticle projected beneath claw for exact 3D depth alignment.
+ * Crisp Myntra Pink target reticle projected beneath claw for exact 3D depth alignment.
  */
 export function createTargetReticleTexture(): THREE.CanvasTexture {
   const size = 256;
@@ -534,13 +693,13 @@ export function createTargetReticleTexture(): THREE.CanvasTexture {
   const cy = size / 2;
 
   const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, size * 0.48);
-  grad.addColorStop(0, 'rgba(34, 243, 255, 0.42)');
-  grad.addColorStop(0.45, 'rgba(34, 243, 255, 0.14)');
-  grad.addColorStop(0.75, 'rgba(34, 243, 255, 0.0)');
+  grad.addColorStop(0, 'rgba(255, 63, 108, 0.42)');
+  grad.addColorStop(0.45, 'rgba(255, 107, 53, 0.14)');
+  grad.addColorStop(0.75, 'rgba(255, 63, 108, 0.0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  ctx.strokeStyle = 'rgba(140, 250, 255, 0.82)';
+  ctx.strokeStyle = 'rgba(255, 148, 178, 0.85)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(cx, cy, size * 0.34, 0, Math.PI * 2);

@@ -6,6 +6,8 @@ import {
   createCabinetWallTexture,
   createContactShadowTexture,
   createFloorDepthTexture,
+  createHolotubeBrandBadgeTexture,
+  createMyntraFasciaTexture,
   createSideWallDepthTexture,
   createTargetReticleTexture,
   createTubeGlassTexture,
@@ -27,11 +29,9 @@ export interface CabinetRig {
 }
 
 /**
- * Builds the zero-lag, depth-calibrated 3D enclosure for either:
- * - 'holobox': Deep recessed 1-point perspective architectural box (symmetric receding walls + corner AO)
+ * Builds the zero-lag, depth-calibrated Myntra-branded 3D enclosure for either:
+ * - 'holobox': Deep recessed 1-point perspective architectural box with branded lower fascia (zero black gap!)
  * - 'holotube': Floating 360° cylindrical transparent chamber in pure #000000 optical void
- *
- * Strictly avoids MeshPhysicalMaterial.transmission (eliminates extra full-scene render pass).
  */
 export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
   const group = new THREE.Group();
@@ -49,42 +49,58 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
   const h = CABINET.ceilingY - CABINET.floorY;
 
   const frameMat = new THREE.MeshStandardMaterial({
-    color: isTube ? 0x0c1118 : 0x0b131d,
+    color: isTube ? 0x120b15 : 0x140c18,
     roughness: 0.28,
-    metalness: 0.88,
+    metalness: 0.86,
     roughnessMap: brushedTex,
   });
   const chromeRailMat = new THREE.MeshStandardMaterial({
-    color: 0xe2ecf5,
+    color: 0xeee8ed,
     roughness: 0.14,
     metalness: 0.96,
     roughnessMap: brushedTex,
   });
+  // Signature Myntra Hot Pink LED material (left pillar, tube halo rings)
   const neonPillarsMat = new THREE.MeshStandardMaterial({
-    color: 0x80f8ff,
-    emissive: new THREE.Color(0x00e5ff),
-    emissiveIntensity: isTube ? 1.75 : 1.55,
+    color: 0xff85a4,
+    emissive: new THREE.Color(0xff3f6c),
+    emissiveIntensity: isTube ? 1.8 : 1.65,
+    roughness: 0.18,
+    metalness: 0.04,
+  });
+  // Complementary Myntra Coral-Orange LED material (right front pillar for authentic dual-tone brand glow)
+  const neonCoralMat = new THREE.MeshStandardMaterial({
+    color: 0xffa680,
+    emissive: new THREE.Color(0xff6b35),
+    emissiveIntensity: 1.55,
     roughness: 0.18,
     metalness: 0.04,
   });
   const rearNeonMat = new THREE.MeshStandardMaterial({
-    color: 0x4ccce0,
-    emissive: new THREE.Color(0x0099bb),
+    color: 0xc8557c,
+    emissive: new THREE.Color(0xb82452),
     emissiveIntensity: 0.85,
     roughness: 0.24,
     metalness: 0.04,
   });
   const neonHaloMat = new THREE.MeshBasicMaterial({
-    color: 0x00e8ff,
+    color: 0xff3f6c,
     transparent: true,
     opacity: 0.18,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
+  const neonCoralHaloMat = new THREE.MeshBasicMaterial({
+    color: 0xff6b35,
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
   const chuteGlowMat = new THREE.MeshStandardMaterial({
-    color: 0x6ef2ff,
-    emissive: new THREE.Color(0x00dcff),
-    emissiveIntensity: 1.45,
+    color: 0xff8aa6,
+    emissive: new THREE.Color(0xff3f6c),
+    emissiveIntensity: 1.5,
     roughness: 0.2,
   });
   const floorMat = new THREE.MeshStandardMaterial({
@@ -92,9 +108,9 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     roughness: isTube ? 0.26 : 0.3,
     metalness: isTube ? 0.62 : 0.52,
   });
-  // Single-pass clearcoat acrylic (zero transmission extra scene render pass!)
+  // Single-pass rose-tinted clearcoat acrylic (zero transmission double-render cost!)
   const acrylicMat = new THREE.MeshPhysicalMaterial({
-    color: 0xbaefff,
+    color: 0xffd6e4,
     roughness: 0.07,
     metalness: 0.12,
     transparent: true,
@@ -107,8 +123,10 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     frameMat,
     chromeRailMat,
     neonPillarsMat,
+    neonCoralMat,
     rearNeonMat,
     neonHaloMat,
+    neonCoralHaloMat,
     chuteGlowMat,
     floorMat,
     acrylicMat,
@@ -118,12 +136,13 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
 
   if (!isTube) {
     // =========================================================
-    // HOLOBOX: Deep Recessed 1-Point Perspective Architectural Box
+    // HOLOBOX: Deep Recessed Myntra Editorial Architectural Chamber
     // =========================================================
     const backWallTex = createCabinetWallTexture();
     const leftSideTex = createSideWallDepthTexture(false);
     const rightSideTex = createSideWallDepthTexture(true);
-    disposables.push(backWallTex, leftSideTex, rightSideTex);
+    const fasciaTex = createMyntraFasciaTexture();
+    disposables.push(backWallTex, leftSideTex, rightSideTex, fasciaTex);
 
     const backWallMat = new THREE.MeshStandardMaterial({
       map: backWallTex,
@@ -141,30 +160,38 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
       metalness: 0.28,
     });
     const ribMat = new THREE.MeshStandardMaterial({
-      color: 0x162836,
+      color: 0x26162c,
       roughness: 0.34,
       metalness: 0.78,
     });
-    disposables.push(backWallMat, leftWallMat, rightWallMat, ribMat);
+    const fasciaMat = new THREE.MeshStandardMaterial({
+      map: fasciaTex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: fasciaTex,
+      emissiveIntensity: 0.58,
+      roughness: 0.32,
+      metalness: 0.25,
+    });
+    disposables.push(backWallMat, leftWallMat, rightWallMat, ribMat, fasciaMat);
 
     // Deep recessed back cavity wall (pushed 0.16m behind rear pillars for genuine architectural depth)
     const backDepthZ = CABINET.minZ - 0.16;
-    const backGeo = new THREE.PlaneGeometry(w + 0.2, h + 0.4);
+    const backGeo = new THREE.PlaneGeometry(w + 0.24, h + 0.4);
     const backWall = new THREE.Mesh(backGeo, backWallMat);
     backWall.position.set(0, h * 0.5, backDepthZ);
     backWall.receiveShadow = true;
     group.add(backWall);
 
-    // Physical recessed horizontal architectural slats on back wall to catch real 3D shadows & rim light
+    // Physical recessed horizontal architectural slats on back wall (open bay behind Myntra mark)
     const backRibGeo = new THREE.BoxGeometry(w - 0.06, 0.045, 0.08);
-    for (const ry of [0.85, 1.8, 2.75, 3.7]) {
+    for (const ry of [0.85, 1.8, 3.85]) {
       const rib = new THREE.Mesh(backRibGeo, ribMat);
       rib.position.set(0, ry, backDepthZ + 0.04);
       rib.receiveShadow = true;
       group.add(rib);
     }
 
-    // Left receding architectural interior wall + physical depth perspective ribs
+    // Left receding architectural wall + depth perspective ribs
     const sideDepth = d + 0.24;
     const sideWallGeo = new THREE.PlaneGeometry(sideDepth, h + 0.4);
     const leftWall = new THREE.Mesh(sideWallGeo, leftWallMat);
@@ -201,14 +228,14 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     rightSill.position.set(CABINET.maxX + 0.09, CABINET.floorY - 0.06, 0);
     group.add(rightSill);
 
-    // Recessed ceiling cavity + structural beams + illuminated overhead cove
+    // Recessed ceiling cavity + warm fashion-studio overhead diffuser
     const ceilGeo = new THREE.BoxGeometry(w + 0.36, 0.24, sideDepth + 0.24);
     const ceiling = new THREE.Mesh(ceilGeo, frameMat);
     ceiling.position.set(0, CABINET.ceilingY + 0.12, -0.04);
     group.add(ceiling);
 
     const softboxGeo = new THREE.PlaneGeometry(w * 0.62, d * 0.44);
-    const softboxMat = new THREE.MeshBasicMaterial({ color: 0xb8dde8 });
+    const softboxMat = new THREE.MeshBasicMaterial({ color: 0xffeef4 });
     const softbox = new THREE.Mesh(softboxGeo, softboxMat);
     softbox.position.set(0.08, CABINET.ceilingY - 0.005, -0.06);
     softbox.rotation.x = Math.PI / 2;
@@ -240,7 +267,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     chuteFrontLower.position.set(CABINET.minX + chuteW * 0.5, -chuteDepthY * 0.5, CABINET.maxZ);
     group.add(chuteFrontLower);
 
-    // Chute mouth glowing cyan strips
+    // Chute mouth glowing Myntra Pink strips
     const chuteRimGeo = new THREE.BoxGeometry(chuteW - 0.06, 0.04, 0.04);
     const chuteRimFront = new THREE.Mesh(chuteRimGeo, chuteGlowMat);
     chuteRimFront.position.set(CABINET.minX + chuteW * 0.5, CABINET.floorY + 0.02, CABINET.maxZ - 0.08);
@@ -249,18 +276,31 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     chuteRimBack.position.set(CABINET.minX + chuteW * 0.5, CABINET.floorY + 0.02, CABINET.minZ + 0.08);
     group.add(chuteRimBack);
 
-    // Front window frame bezel (establishes crisp Z=maxZ foreground glass plane!)
-    const frontSillGeo = new THREE.BoxGeometry(w + 0.4, 0.28, 0.18);
-    const frontSill = new THREE.Mesh(frontSillGeo, frameMat);
-    frontSill.position.set(0, CABINET.floorY - 0.06, CABINET.maxZ + 0.09);
-    group.add(frontSill);
+    // FULL-DEPTH MYNTRA BRANDED LOWER CABINET PEDESTAL/FASCIA (completely eliminates bottom black gap!)
+    const fasciaH = 1.65;
+    const fasciaW = w + 0.46;
+    const lowerBodyGeo = new THREE.BoxGeometry(fasciaW, fasciaH, 0.18);
+    const lowerBody = new THREE.Mesh(lowerBodyGeo, frameMat);
+    lowerBody.position.set(0, CABINET.floorY - fasciaH * 0.5 + 0.04, CABINET.maxZ + 0.08);
+    group.add(lowerBody);
 
+    const fasciaFaceGeo = new THREE.PlaneGeometry(fasciaW, fasciaH);
+    const fasciaFace = new THREE.Mesh(fasciaFaceGeo, fasciaMat);
+    fasciaFace.position.set(0, CABINET.floorY - fasciaH * 0.5 + 0.04, CABINET.maxZ + 0.174);
+    group.add(fasciaFace);
+
+    // Top marquee bezel + crisp Myntra Pink hairline accent trim
     const topBezelGeo = new THREE.BoxGeometry(w + 0.44, 0.24, 0.24);
     const topBezel = new THREE.Mesh(topBezelGeo, frameMat);
     topBezel.position.set(0, CABINET.ceilingY + 0.1, CABINET.maxZ + 0.08);
     group.add(topBezel);
 
-    // 4 Corner Pillars + Depth-Graded Vertical LED Strips (brighter foreground, deeper rear!)
+    const topTrimGeo = new THREE.BoxGeometry(w + 0.36, 0.028, 0.03);
+    const topTrim = new THREE.Mesh(topTrimGeo, neonPillarsMat);
+    topTrim.position.set(0, CABINET.ceilingY - 0.015, CABINET.maxZ + 0.18);
+    group.add(topTrim);
+
+    // 4 Corner Pillars + Dual-Tone Myntra Vertical LED Strips (Magenta left, Coral right)
     const pillarGeo = new THREE.BoxGeometry(0.15, h + 0.45, 0.15);
     const ledTubeGeo = new THREE.CylinderGeometry(0.026, 0.026, h - 0.12, 10);
     const ledHaloGeo = new THREE.CylinderGeometry(0.078, 0.078, h - 0.1, 10);
@@ -271,23 +311,25 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
       [CABINET.maxX + 0.02, CABINET.minZ - 0.04, -0.07, 0.07, false],
     ];
     for (const [cx, cz, ox, oz, isFront] of corners) {
-      const targetParent = isFront && cx > 0 && rightWallGroup ? rightWallGroup : group;
+      const isRight = cx > 0;
+      const targetParent = isFront && isRight && rightWallGroup ? rightWallGroup : group;
       const pillar = new THREE.Mesh(pillarGeo, frameMat);
       pillar.position.set(cx, h * 0.5, cz);
       targetParent.add(pillar);
 
-      const led = new THREE.Mesh(ledTubeGeo, isFront ? neonPillarsMat : rearNeonMat);
+      const tubeMat = !isFront ? rearNeonMat : isRight ? neonCoralMat : neonPillarsMat;
+      const led = new THREE.Mesh(ledTubeGeo, tubeMat);
       led.position.set(cx + ox, h * 0.5, cz + oz);
       targetParent.add(led);
 
       if (isFront) {
-        const halo = new THREE.Mesh(ledHaloGeo, neonHaloMat);
+        const halo = new THREE.Mesh(ledHaloGeo, isRight ? neonCoralHaloMat : neonHaloMat);
         halo.position.set(cx + ox, h * 0.5, cz + oz);
         targetParent.add(halo);
       }
     }
 
-    // Transparent Acrylic Chute Divider
+    // Transparent Rose-Clearcoat Acrylic Chute Divider
     const dividerGeo = new THREE.BoxGeometry(0.05, CABINET.chuteWallHeight, d - 0.04);
     const divider = new THREE.Mesh(dividerGeo, acrylicMat);
     divider.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight * 0.5, 0);
@@ -317,8 +359,10 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
       chuteSideGeo,
       chuteFrontWallGeo,
       chuteRimGeo,
-      frontSillGeo,
+      lowerBodyGeo,
+      fasciaFaceGeo,
       topBezelGeo,
+      topTrimGeo,
       pillarGeo,
       ledTubeGeo,
       ledHaloGeo,
@@ -328,11 +372,12 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     );
   } else {
     // =========================================================
-    // HOLOTUBE: Floating 360° Cylindrical Transparent Chamber in Pure #000000 Void
+    // HOLOTUBE: Floating 360° Myntra Cylindrical Chamber in Pure #000000 Void
     // =========================================================
     const tubeRadius = 2.08;
     const tubeGlassTex = createTubeGlassTexture();
-    disposables.push(tubeGlassTex);
+    const badgeTex = createHolotubeBrandBadgeTexture();
+    disposables.push(tubeGlassTex, badgeTex);
 
     // Circular stepped metallic pedestal base holding the ball pit
     const pedestalGeo = new THREE.CylinderGeometry(tubeRadius, tubeRadius + 0.14, 0.24, 48);
@@ -341,20 +386,32 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     pedestal.receiveShadow = true;
     group.add(pedestal);
 
-    // Dark lower chamfer ring under pedestal (grounds the floating cylinder cleanly in pure black)
-    const lowerBaseGeo = new THREE.CylinderGeometry(tubeRadius + 0.14, tubeRadius - 0.18, 0.22, 48);
+    // Dark lower chamfer base skirt
+    const lowerBaseGeo = new THREE.CylinderGeometry(tubeRadius + 0.14, tubeRadius - 0.14, 0.34, 48);
     const lowerBase = new THREE.Mesh(lowerBaseGeo, frameMat);
-    lowerBase.position.set(0, CABINET.floorY - 0.35, 0);
+    lowerBase.position.set(0, CABINET.floorY - 0.4, 0);
     group.add(lowerBase);
 
-    // Crisp circular cyan LED perimeter halo at pedestal rim
+    // Crisp Myntra emblem badge centered cleanly on front circular pedestal skirt
+    const badgeGeo = new THREE.PlaneGeometry(1.12, 0.28);
+    const badgeMat = new THREE.MeshBasicMaterial({
+      map: badgeTex,
+      transparent: true,
+      depthWrite: false,
+    });
+    const badge = new THREE.Mesh(badgeGeo, badgeMat);
+    badge.position.set(0, CABINET.floorY - 0.13, tubeRadius + 0.14);
+    badge.rotation.x = 0.16;
+    group.add(badge);
+
+    // Crisp circular Myntra Pink LED perimeter halo at pedestal rim
     const baseHaloGeo = new THREE.TorusGeometry(tubeRadius + 0.01, 0.024, 12, 64);
     baseHaloGeo.rotateX(Math.PI / 2);
     const baseHalo = new THREE.Mesh(baseHaloGeo, neonPillarsMat);
     baseHalo.position.set(0, CABINET.floorY + 0.01, 0);
     group.add(baseHalo);
 
-    // Circular top crown housing ring + inner glowing LED halo ring
+    // Circular top crown housing ring + inner glowing Myntra Pink LED halo ring
     const crownOuterGeo = new THREE.TorusGeometry(tubeRadius, 0.085, 16, 64);
     crownOuterGeo.rotateX(Math.PI / 2);
     const crownOuter = new THREE.Mesh(crownOuterGeo, frameMat);
@@ -367,11 +424,10 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     crownInnerLed.position.set(0, CABINET.ceilingY - 0.01, 0);
     group.add(crownInnerLed);
 
-    // Sleek circular overhead reflector cap (semi-open concentric chrome rings)
     const topCapRingGeo = new THREE.RingGeometry(0.45, tubeRadius - 0.08, 48);
     topCapRingGeo.rotateX(Math.PI / 2);
     const topCapMat = new THREE.MeshStandardMaterial({
-      color: 0x0b121a,
+      color: 0x120a16,
       roughness: 0.34,
       metalness: 0.85,
       side: THREE.DoubleSide,
@@ -380,7 +436,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     topCap.position.set(0, CABINET.ceilingY + 0.09, 0);
     group.add(topCap);
 
-    // 2 slim curved-edge brushed structural rods on rear-left/rear-right tying crown to base
+    // 2 slim brushed rear structural rods tying crown to base
     const strutGeo = new THREE.CylinderGeometry(0.028, 0.028, h, 10);
     for (const angle of [Math.PI * 0.72, Math.PI * 0.28]) {
       const strut = new THREE.Mesh(strutGeo, frameMat);
@@ -414,7 +470,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     dividerTrim.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight + 0.018, 0);
     group.add(dividerTrim);
 
-    // Glowing circular drop portal ring centered cleanly inside left chute zone (zero overlap with divider or outer rim)
+    // Glowing Myntra Pink circular drop portal ring (zero overlap with divider or outer rim)
     const portalX = -1.46;
     const portalZ = 0.22;
     const portalGeo = new THREE.TorusGeometry(0.3, 0.02, 12, 36);
@@ -433,6 +489,8 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     disposables.push(
       pedestalGeo,
       lowerBaseGeo,
+      badgeGeo,
+      badgeMat,
       baseHaloGeo,
       crownOuterGeo,
       crownInnerLedGeo,
@@ -496,7 +554,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
   group.add(gantryBridge);
   disposables.push(railZGeo, bridgeBeamGeo, bridgeRodGeo, trolleyBodyGeo, spoolGeo);
 
-  // Soft downward target reticle + dynamic proximity contact shadow beneath claw (crucial 3D depth cue!)
+  // Soft downward Myntra Pink target reticle + dynamic proximity contact shadow beneath claw
   const reticleGeo = new THREE.PlaneGeometry(0.6, 0.6);
   reticleGeo.rotateX(-Math.PI / 2);
   const reticleMat = new THREE.MeshBasicMaterial({
@@ -523,7 +581,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
   group.add(clawShadow);
   disposables.push(reticleGeo, reticleMat, shadowGeo, shadowMat);
 
-  // Zero-CPU-upload subtle floating light motes (animated purely by transform rotation!)
+  // Zero-CPU-upload subtle warm rose-gold floating light motes
   const moteCount = isTube ? 38 : 44;
   const motePos = new Float32Array(moteCount * 3);
   for (let i = 0; i < moteCount; i++) {
@@ -542,7 +600,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
   const moteGeo = new THREE.BufferGeometry();
   moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
   const moteMat = new THREE.PointsMaterial({
-    color: 0xaef8ff,
+    color: 0xffb8cc,
     size: 0.025,
     transparent: true,
     opacity: isTube ? 0.28 : 0.24,
@@ -570,11 +628,13 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
       gantryTrolley.position.x = clawX;
     },
     updateAtmosphere(elapsed: number, phaseHighlight: number) {
-      neonPillarsMat.emissiveIntensity = (isTube ? 1.65 : 1.48) + Math.sin(elapsed * 2.1) * 0.1 + phaseHighlight * 0.35;
-      neonHaloMat.opacity = 0.16 + Math.sin(elapsed * 2.1) * 0.025 + phaseHighlight * 0.08;
-      chuteGlowMat.emissiveIntensity = 1.35 + Math.sin(elapsed * 3.4) * 0.15 + phaseHighlight * 0.45;
+      const pulse = Math.sin(elapsed * 2.1);
+      neonPillarsMat.emissiveIntensity = (isTube ? 1.7 : 1.58) + pulse * 0.1 + phaseHighlight * 0.35;
+      neonCoralMat.emissiveIntensity = 1.48 - pulse * 0.08 + phaseHighlight * 0.32;
+      neonHaloMat.opacity = 0.16 + pulse * 0.025 + phaseHighlight * 0.08;
+      neonCoralHaloMat.opacity = 0.14 - pulse * 0.02 + phaseHighlight * 0.08;
+      chuteGlowMat.emissiveIntensity = 1.4 + Math.sin(elapsed * 3.4) * 0.15 + phaseHighlight * 0.45;
 
-      // Pure transform drift (zero vertex buffer upload / GPU stall!)
       dustPoints.position.y = Math.sin(elapsed * 0.45) * 0.14;
       if (isTube) {
         dustPoints.rotation.y = elapsed * 0.07;

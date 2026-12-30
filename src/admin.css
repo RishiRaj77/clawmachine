@@ -196,7 +196,7 @@ body {
 
 .slider {
   width: 100%;
-  accent-color: #18181b;
+  accent-color: #ff3f6c;
   height: 5px;
   cursor: pointer;
 }
@@ -216,7 +216,7 @@ body {
 .toggle-field input[type='checkbox'] {
   width: 18px;
   height: 18px;
-  accent-color: #18181b;
+  accent-color: #ff3f6c;
   cursor: pointer;
 }
 
@@ -394,12 +394,12 @@ body {
 
 .btn-primary {
   border: none;
-  background: #18181b;
+  background: #ff3f6c;
   color: #ffffff;
 }
 
 .btn-primary:hover {
-  background: #27272a;
+  background: #e62958;
 }
 
 .btn-secondary {

@@ -39,7 +39,7 @@ body,
   max-width: 100vw;
   max-height: 100dvh;
   overflow: hidden;
-  background: #06090d;
+  background: #0c0710;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 72px rgba(0, 0, 0, 0.78);
 }
 
@@ -263,7 +263,7 @@ body.display-holotube .cabinet-shell {
   cursor: pointer;
   flex-shrink: 0;
   touch-action: manipulation;
-  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+  background: linear-gradient(180deg, #ff3f6c 0%, #e11d58 100%);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), inset 0 2px 3px rgba(255, 255, 255, 0.32);
   color: #ffffff;
   font-weight: 800;
@@ -574,16 +574,16 @@ body.display-holotube .cabinet-shell {
   height: 44px;
   border: none;
   border-radius: 12px;
-  background: #18181b;
+  background: #ff3f6c;
   color: #ffffff;
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: background 0.16s ease, transform 0.12s ease;
 }
 
 .reveal-cta:hover {
-  background: #27272a;
+  background: #e62958;
 }
 
 .reveal-cta:active {
@@ -706,16 +706,16 @@ body.display-holotube .cabinet-shell {
   width: 100%;
   height: 40px;
   border-radius: 10px;
-  background: #18181b;
+  background: #ff3f6c;
   color: #ffffff;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   transition: background 0.15s ease;
 }
 
 .qr-link:hover {
-  background: #27272a;
+  background: #e62958;
 }
 
 @media (max-width: 380px) {

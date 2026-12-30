@@ -258,8 +258,8 @@ button {
   width: 138px;
   height: 138px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.22);
-  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(180deg, #ff3f6c 0%, #e11d58 100%);
   color: #ffffff;
   font-size: 21px;
   font-weight: 800;
@@ -387,10 +387,10 @@ button {
   height: 44px;
   border: none;
   border-radius: 11px;
-  background: #18181b;
+  background: #ff3f6c;
   color: #ffffff;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
