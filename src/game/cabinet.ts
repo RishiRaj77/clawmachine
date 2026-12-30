@@ -403,7 +403,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     group.add(tubeGlass);
 
     // Sleek translucent acrylic chute partition bounded cleanly inside the circular pedestal
-    const dividerLen = Math.min(d - 0.42, 2.18);
+    const dividerLen = 1.88;
     const dividerGeo = new THREE.BoxGeometry(0.042, CABINET.chuteWallHeight, dividerLen);
     const divider = new THREE.Mesh(dividerGeo, acrylicMat);
     divider.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight * 0.5, 0);
@@ -414,18 +414,20 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     dividerTrim.position.set(CABINET.chuteWallX, CABINET.chuteWallHeight + 0.018, 0);
     group.add(dividerTrim);
 
-    // Glowing circular drop portal ring centered cleanly inside left chute zone
-    const portalGeo = new THREE.TorusGeometry(0.36, 0.022, 12, 36);
+    // Glowing circular drop portal ring centered cleanly inside left chute zone (zero overlap with divider or outer rim)
+    const portalX = -1.46;
+    const portalZ = 0.22;
+    const portalGeo = new THREE.TorusGeometry(0.3, 0.02, 12, 36);
     portalGeo.rotateX(Math.PI / 2);
     const portalRing = new THREE.Mesh(portalGeo, chuteGlowMat);
-    portalRing.position.set(CABINET.chuteCenterX - 0.03, CABINET.floorY + 0.022, CABINET.chuteCenterZ);
+    portalRing.position.set(portalX, CABINET.floorY + 0.022, portalZ);
     group.add(portalRing);
 
-    const portalWellGeo = new THREE.CircleGeometry(0.34, 32);
+    const portalWellGeo = new THREE.CircleGeometry(0.285, 32);
     portalWellGeo.rotateX(-Math.PI / 2);
     const portalWellMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
     const portalWell = new THREE.Mesh(portalWellGeo, portalWellMat);
-    portalWell.position.set(CABINET.chuteCenterX - 0.03, CABINET.floorY + 0.015, CABINET.chuteCenterZ);
+    portalWell.position.set(portalX, CABINET.floorY + 0.015, portalZ);
     group.add(portalWell);
 
     disposables.push(
@@ -450,8 +452,8 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
   // =========================================================
   // Shared Precision Overhead X-Z Gantry Rail System
   // =========================================================
-  const railZLen = isTube ? 2.15 : d - 0.14;
-  const railXOffset = isTube ? 1.56 : CABINET.maxX - 0.18;
+  const railZLen = isTube ? 1.84 : d - 0.14;
+  const railXOffset = isTube ? 1.44 : CABINET.maxX - 0.18;
   const railZGeo = new THREE.CylinderGeometry(0.03, 0.03, railZLen, 10);
   railZGeo.rotateX(Math.PI / 2);
   for (const rx of [-railXOffset, railXOffset]) {
