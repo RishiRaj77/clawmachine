@@ -140,9 +140,9 @@ export class ClawMachineApp {
       this.scene.background = new THREE.Color(0x000000);
       this.scene.fog = null;
     } else {
-      // Deep editorial Myntra plum-noir recess falloff inside Holobox cavity
-      this.scene.background = new THREE.Color(0x0c0710);
-      this.scene.fog = new THREE.FogExp2(0x100816, 0.042);
+      // Deeper atmospheric perspective fog inside Holobox cavity so rear recess separates from foreground
+      this.scene.background = new THREE.Color(0x0b0610);
+      this.scene.fog = new THREE.FogExp2(0x0d0613, 0.068);
     }
 
     const aspect = initW / initH;
@@ -287,36 +287,37 @@ export class ClawMachineApp {
   private setupLighting(): void {
     const isTube = this.displayMode === 'holotube';
 
-    // Balanced fashion-studio hemisphere fill (natural matte shading + deep 3D shadows)
+    // Sculptural lower hemisphere fill so inter-ball crevices & undersides hold rich 3D shadow depth
     const hemi = new THREE.HemisphereLight(
       isTube ? 0xfff5f8 : 0xfff2f6,
-      isTube ? 0x0c0610 : 0x180d1e,
-      isTube ? 0.62 : 0.78,
+      isTube ? 0x0a040e : 0x120818,
+      isTube ? 0.42 : 0.48,
     );
     this.scene.add(hemi);
 
-    // Primary overhead-front-right directional key light with tight 1024px PCF shadow frustum
-    const key = new THREE.DirectionalLight(0xfffaf8, isTube ? 2.45 : 2.25);
-    key.position.set(1.6, 6.8, 3.2);
+    // Angled top-front-right directional key light casting live 3D shadows across capsules AND deep back wall!
+    const key = new THREE.DirectionalLight(0xfffaf8, isTube ? 2.85 : 2.75);
+    key.position.set(1.95, 5.4, 4.45);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
+    key.shadow.radius = 2.4;
     key.shadow.bias = -0.0005;
     key.shadow.normalBias = 0.022;
     const cam = key.shadow.camera;
-    cam.near = 1.6;
-    cam.far = 12.2;
-    cam.left = -2.25;
-    cam.right = 2.25;
-    cam.top = 3.1;
+    cam.near = 1.4;
+    cam.far = 14.5;
+    cam.left = -2.2;
+    cam.right = 2.2;
+    cam.top = 3.2;
     cam.bottom = -1.1;
     this.scene.add(key);
 
-    // Soft dual Myntra rim lights (Magenta left, Coral right) — sculpts volume without blowing out highlights
-    const rimLeft = new THREE.DirectionalLight(0xff3f6c, isTube ? 1.25 : 0.95);
+    // Soft dual Myntra rim lights (Magenta left, Coral right) separating 3D silhouettes from deep cavity
+    const rimLeft = new THREE.DirectionalLight(0xff3f6c, isTube ? 1.35 : 1.05);
     rimLeft.position.set(-3.2, 3.8, -2.8);
     this.scene.add(rimLeft);
 
-    const rimRight = new THREE.DirectionalLight(0xff7a45, isTube ? 1.0 : 0.75);
+    const rimRight = new THREE.DirectionalLight(0xff7a45, isTube ? 1.05 : 0.8);
     rimRight.position.set(3.4, 3.2, -2.4);
     this.scene.add(rimRight);
   }
@@ -933,20 +934,23 @@ export class ClawMachineApp {
     // Batch-sync all interpolated capsule poses into <= 8 InstancedMesh draw calls
     this.syncCapsuleInstances(alpha);
 
-    // Display-calibrated 1-point perspective depth framing
+    // Anamorphic 1-point perspective depth framing (closer camera + wider FOV exposes receding side walls & coffers!)
     const aspect = this.camera.aspect;
     const isPortrait = aspect < 0.85;
     const isTube = this.displayMode === 'holotube';
     const baseDistZ = isTube
       ? isPortrait
-        ? 8.65
-        : 6.3
+        ? 8.2
+        : 6.1
       : isPortrait
-        ? 7.05
-        : 5.25;
+        ? 6.08
+        : 4.65;
 
     if (this.cameraMode === 'front') {
-      const followX = (this.clawX - 0.1) * (isPortrait ? 0.11 : 0.16);
+      const followX = (this.clawX - 0.1) * (isPortrait ? 0.14 : 0.18);
+      // Whisper-subtle continuous motion parallax triggers instant 3D window depth on flat 2D screens!
+      const parallaxX = this.reduceMotion ? 0 : Math.sin(this.elapsed * 0.52) * 0.075;
+      const parallaxY = this.reduceMotion ? 0 : Math.cos(this.elapsed * 0.37) * 0.028;
       const zoomBias =
         this.phase === 'CLOSING' || this.phase === 'LIFTING'
           ? -0.32
@@ -959,11 +963,15 @@ export class ClawMachineApp {
           : this.phase === 'CARRYING'
             ? 2.24
             : isTube
-              ? 1.82
-              : 1.78;
+              ? 1.84
+              : 1.82;
 
-      this.tmpCamTargetPos.set(0.02 + followX, isTube ? 2.42 : 2.36, baseDistZ + zoomBias);
-      this.tmpCamTargetLook.set(0.02 + followX * 0.45, lookY, 0.0);
+      this.tmpCamTargetPos.set(
+        0.02 + followX + parallaxX,
+        (isTube ? 2.42 : 2.38) + parallaxY,
+        baseDistZ + zoomBias,
+      );
+      this.tmpCamTargetLook.set(0.02 + followX * 0.35, lookY, isTube ? 0.0 : -0.35);
     } else {
       this.tmpCamTargetPos.set(4.55, 2.36, isPortrait ? 2.7 : 1.8);
       this.tmpCamTargetLook.set(0.24, 1.74, this.clawZ * 0.35);
@@ -992,8 +1000,8 @@ export class ClawMachineApp {
     const h = Math.max(1, this.container.clientHeight || window.innerHeight);
     const aspect = w / h;
     const isTube = this.displayMode === 'holotube';
-    // Calibrated optical perspective FOV (authentic physical depth without fisheye distortion)
-    this.camera.fov = aspect < 0.78 ? (isTube ? 46 : 47) : isTube ? 40 : 41;
+    // Wider anamorphic perspective FOV accentuates 1-point depth convergence on flat 2D screens!
+    this.camera.fov = aspect < 0.78 ? (isTube ? 48 : 53) : isTube ? 42 : 46;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);

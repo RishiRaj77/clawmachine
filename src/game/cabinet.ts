@@ -6,6 +6,7 @@ import {
   createCabinetWallTexture,
   createContactShadowTexture,
   createFloorDepthTexture,
+  createFrontGlassSheenTexture,
   createMyntraFasciaTexture,
   createSideWallDepthTexture,
   createTargetReticleTexture,
@@ -142,7 +143,8 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     const leftSideTex = createSideWallDepthTexture(false);
     const rightSideTex = createSideWallDepthTexture(true);
     const fasciaTex = createMyntraFasciaTexture();
-    disposables.push(backWallTex, leftSideTex, rightSideTex, fasciaTex);
+    const frontGlassTex = createFrontGlassSheenTexture();
+    disposables.push(backWallTex, leftSideTex, rightSideTex, fasciaTex, frontGlassTex);
 
     const backWallMat = new THREE.MeshStandardMaterial({
       map: backWallTex,
@@ -151,18 +153,18 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     });
     const leftWallMat = new THREE.MeshStandardMaterial({
       map: leftSideTex,
-      roughness: 0.86,
-      metalness: 0.08,
+      roughness: 0.84,
+      metalness: 0.1,
     });
     const rightWallMat = new THREE.MeshStandardMaterial({
       map: rightSideTex,
-      roughness: 0.86,
-      metalness: 0.08,
+      roughness: 0.84,
+      metalness: 0.1,
     });
     const ribMat = new THREE.MeshStandardMaterial({
-      color: 0x24152a,
-      roughness: 0.62,
-      metalness: 0.45,
+      color: 0x26162d,
+      roughness: 0.56,
+      metalness: 0.48,
     });
     const fasciaMat = new THREE.MeshStandardMaterial({
       map: fasciaTex,
@@ -175,7 +177,7 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     const backLogoMat = new THREE.MeshBasicMaterial({
       map: officialLogoTex,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.24,
       depthWrite: false,
     });
     const fasciaLogoMat = new THREE.MeshBasicMaterial({
@@ -183,88 +185,162 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
       transparent: true,
       depthWrite: false,
     });
-    disposables.push(backWallMat, leftWallMat, rightWallMat, ribMat, fasciaMat, backLogoMat, fasciaLogoMat);
+    const frontGlassMat = new THREE.MeshBasicMaterial({
+      map: frontGlassTex,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+    });
+    disposables.push(
+      backWallMat,
+      leftWallMat,
+      rightWallMat,
+      ribMat,
+      fasciaMat,
+      backLogoMat,
+      fasciaLogoMat,
+      frontGlassMat,
+    );
 
-    // Deep recessed back cavity wall (pushed 0.16m behind rear pillars for genuine architectural depth)
-    const backDepthZ = CABINET.minZ - 0.16;
+    // DEEPENED 1-point perspective rear architectural cavity (0.92m deeper behind pit for true 3D window depth!)
+    const backDepthZ = CABINET.minZ - 0.92;
+    const totalDepth = CABINET.maxZ + 0.14 - backDepthZ;
+    const midDepthZ = (CABINET.maxZ + 0.14 + backDepthZ) * 0.5;
+
     const backGeo = new THREE.PlaneGeometry(w + 0.24, h + 0.4);
     const backWall = new THREE.Mesh(backGeo, backWallMat);
     backWall.position.set(0, h * 0.5, backDepthZ);
     backWall.receiveShadow = true;
     group.add(backWall);
 
-    // Subtle official Myntra watermark decal centered in upper recessed architectural bay
-    const backLogoGeo = new THREE.PlaneGeometry(1.78, 0.56);
+    // Subtle official Myntra watermark decal centered deep on rear cavity wall
+    const backLogoGeo = new THREE.PlaneGeometry(1.76, 0.55);
     const backLogo = new THREE.Mesh(backLogoGeo, backLogoMat);
-    backLogo.position.set(0, 2.95, backDepthZ + 0.02);
+    backLogo.position.set(0, 2.96, backDepthZ + 0.02);
     group.add(backLogo);
 
-    // Physical recessed horizontal architectural slats on back wall (open bay behind Myntra mark)
-    const backRibGeo = new THREE.BoxGeometry(w - 0.06, 0.045, 0.08);
-    for (const ry of [0.85, 1.8, 3.85]) {
+    // Physical recessed horizontal architectural slats on deep back wall
+    const backRibGeo = new THREE.BoxGeometry(w - 0.04, 0.05, 0.09);
+    for (const ry of [0.85, 1.82, 3.85]) {
       const rib = new THREE.Mesh(backRibGeo, ribMat);
-      rib.position.set(0, ry, backDepthZ + 0.04);
+      rib.position.set(0, ry, backDepthZ + 0.045);
       rib.receiveShadow = true;
       group.add(rib);
     }
 
-    // Left receding architectural wall + depth perspective ribs
-    const sideDepth = d + 0.24;
-    const sideWallGeo = new THREE.PlaneGeometry(sideDepth, h + 0.4);
+    // Left receding architectural wall + deep perspective horizontal ribs & stepped vertical pilasters
+    const sideWallGeo = new THREE.PlaneGeometry(totalDepth, h + 0.4);
     const leftWall = new THREE.Mesh(sideWallGeo, leftWallMat);
     leftWall.rotation.y = Math.PI / 2;
-    leftWall.position.set(CABINET.minX - 0.02, h * 0.5, -0.06);
+    leftWall.position.set(CABINET.minX - 0.02, h * 0.5, midDepthZ);
     leftWall.receiveShadow = true;
     group.add(leftWall);
 
-    const sideRibGeo = new THREE.BoxGeometry(0.055, 0.04, sideDepth - 0.1);
-    for (const ry of [0.85, 1.8, 2.75, 3.7]) {
+    const sideRibGeo = new THREE.BoxGeometry(0.065, 0.045, totalDepth - 0.08);
+    for (const ry of [0.85, 1.82, 2.84, 3.85]) {
       const lRib = new THREE.Mesh(sideRibGeo, ribMat);
-      lRib.position.set(CABINET.minX + 0.015, ry, -0.06);
+      lRib.position.set(CABINET.minX + 0.018, ry, midDepthZ);
       group.add(lRib);
     }
 
-    // Symmetric Right receding architectural wall (auto-hidden ONLY during Side View!)
+    // Stepped vertical pilasters stepping back into Z depth (strong perspective scale cue!)
+    const pilasterGeo = new THREE.BoxGeometry(0.075, h + 0.1, 0.09);
+    const depthZSteps = [0.45, -0.45, -1.35];
+    for (const pz of depthZSteps) {
+      const lp = new THREE.Mesh(pilasterGeo, ribMat);
+      lp.position.set(CABINET.minX + 0.02, h * 0.5, pz);
+      group.add(lp);
+    }
+
+    // Subtle recessed glowing horizontal depth channel on left wall pointing straight to vanishing point
+    const sideGlowGeo = new THREE.BoxGeometry(0.018, 0.022, totalDepth - 0.35);
+    const leftDepthLine = new THREE.Mesh(sideGlowGeo, rearNeonMat);
+    leftDepthLine.position.set(CABINET.minX + 0.03, 2.34, midDepthZ);
+    group.add(leftDepthLine);
+
+    // Symmetric Right receding architectural wall + ribs + stepped pilasters (auto-hidden ONLY in Side View!)
     rightWallGroup = new THREE.Group();
     const rightWall = new THREE.Mesh(sideWallGeo, rightWallMat);
     rightWall.rotation.y = -Math.PI / 2;
-    rightWall.position.set(CABINET.maxX + 0.02, h * 0.5, -0.06);
+    rightWall.position.set(CABINET.maxX + 0.02, h * 0.5, midDepthZ);
     rightWall.receiveShadow = true;
     rightWallGroup.add(rightWall);
 
-    for (const ry of [0.85, 1.8, 2.75, 3.7]) {
+    for (const ry of [0.85, 1.82, 2.84, 3.85]) {
       const rRib = new THREE.Mesh(sideRibGeo, ribMat);
-      rRib.position.set(CABINET.maxX - 0.015, ry, -0.06);
+      rRib.position.set(CABINET.maxX - 0.018, ry, midDepthZ);
       rightWallGroup.add(rRib);
     }
+    for (const pz of depthZSteps) {
+      const rp = new THREE.Mesh(pilasterGeo, ribMat);
+      rp.position.set(CABINET.maxX - 0.02, h * 0.5, pz);
+      rightWallGroup.add(rp);
+    }
+    const rightDepthLine = new THREE.Mesh(sideGlowGeo, rearNeonMat);
+    rightDepthLine.position.set(CABINET.maxX - 0.03, 2.34, midDepthZ);
+    rightWallGroup.add(rightDepthLine);
     group.add(rightWallGroup);
 
     // Lower right sill rail
-    const rightSillGeo = new THREE.BoxGeometry(0.18, 0.28, d + 0.36);
+    const rightSillGeo = new THREE.BoxGeometry(0.18, 0.28, totalDepth);
     const rightSill = new THREE.Mesh(rightSillGeo, frameMat);
-    rightSill.position.set(CABINET.maxX + 0.09, CABINET.floorY - 0.06, 0);
+    rightSill.position.set(CABINET.maxX + 0.09, CABINET.floorY - 0.06, midDepthZ);
     group.add(rightSill);
 
-    // Recessed ceiling cavity + warm fashion-studio overhead diffuser
-    const ceilGeo = new THREE.BoxGeometry(w + 0.36, 0.24, sideDepth + 0.24);
+    // Recessed architectural ceiling with 3 stepped light coffers & structural cross-beams receding in Z!
+    const ceilGeo = new THREE.BoxGeometry(w + 0.36, 0.24, totalDepth + 0.2);
     const ceiling = new THREE.Mesh(ceilGeo, frameMat);
-    ceiling.position.set(0, CABINET.ceilingY + 0.12, -0.04);
+    ceiling.position.set(0, CABINET.ceilingY + 0.14, midDepthZ);
     group.add(ceiling);
 
-    const softboxGeo = new THREE.PlaneGeometry(w * 0.62, d * 0.44);
-    const softboxMat = new THREE.MeshBasicMaterial({ color: 0xffeef4 });
-    const softbox = new THREE.Mesh(softboxGeo, softboxMat);
-    softbox.position.set(0.08, CABINET.ceilingY - 0.005, -0.06);
-    softbox.rotation.x = Math.PI / 2;
-    group.add(softbox);
+    const ceilBeamGeo = new THREE.BoxGeometry(w + 0.04, 0.12, 0.12);
+    for (const bz of [0.75, -0.35, -1.45]) {
+      const beam = new THREE.Mesh(ceilBeamGeo, ribMat);
+      beam.position.set(0, CABINET.ceilingY - 0.01, bz);
+      group.add(beam);
+    }
 
-    // Pit floor (right of chute divider)
+    const softboxGeo = new THREE.PlaneGeometry(w * 0.72, 0.68);
+    const softboxMatFront = new THREE.MeshBasicMaterial({ color: 0xffeef4 });
+    const softboxMatMid = new THREE.MeshBasicMaterial({ color: 0xdcc4d0 });
+    const softboxMatRear = new THREE.MeshBasicMaterial({ color: 0xa68c9a });
+    const bays: [number, THREE.MeshBasicMaterial][] = [
+      [0.2, softboxMatFront],
+      [-0.9, softboxMatMid],
+      [-1.88, softboxMatRear],
+    ];
+    for (const [lz, lmat] of bays) {
+      const bay = new THREE.Mesh(softboxGeo, lmat);
+      bay.position.set(0, CABINET.ceilingY + 0.012, lz);
+      bay.rotation.x = Math.PI / 2;
+      group.add(bay);
+    }
+
+    // Deepened pit floor extending seamlessly back to recessed rear wall + grounded pit contact AO
     const pitW = CABINET.maxX - CABINET.chuteWallX;
-    const pitFloorGeo = new THREE.BoxGeometry(pitW + 0.06, 0.22, d + 0.22);
+    const pitFloorGeo = new THREE.BoxGeometry(pitW + 0.08, 0.22, totalDepth);
     const pitFloor = new THREE.Mesh(pitFloorGeo, floorMat);
-    pitFloor.position.set(CABINET.chuteWallX + pitW * 0.5, CABINET.floorY - 0.11, -0.04);
+    pitFloor.position.set(CABINET.chuteWallX + pitW * 0.5, CABINET.floorY - 0.11, midDepthZ);
     pitFloor.receiveShadow = true;
     group.add(pitFloor);
+
+    const pitAoGeo = new THREE.PlaneGeometry(pitW - 0.12, d - 0.12);
+    pitAoGeo.rotateX(-Math.PI / 2);
+    const pitAoMat = new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+    });
+    const pitAo = new THREE.Mesh(pitAoGeo, pitAoMat);
+    pitAo.position.set(CABINET.chuteWallX + pitW * 0.5, CABINET.floorY + 0.005, 0);
+    group.add(pitAo);
+
+    // Subtle foreground glass window sheen plane (creates unmistakable "behind glass" depth plane!)
+    const frontGlassGeo = new THREE.PlaneGeometry(w, h);
+    const frontGlass = new THREE.Mesh(frontGlassGeo, frontGlassMat);
+    frontGlass.position.set(0, h * 0.5, CABINET.maxZ + 0.04);
+    group.add(frontGlass);
 
     // Recessed drop chute well on left
     const chuteW = CABINET.chuteWallX - CABINET.minX;
@@ -323,15 +399,15 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     topTrim.position.set(0, CABINET.ceilingY - 0.015, CABINET.maxZ + 0.18);
     group.add(topTrim);
 
-    // 4 Corner Pillars + Dual-Tone Myntra Vertical LED Strips (Magenta left, Coral right)
+    // 4 Corner Pillars + Dual-Tone Myntra Vertical LED Strips (front frame + deep recessed back corners!)
     const pillarGeo = new THREE.BoxGeometry(0.15, h + 0.45, 0.15);
     const ledTubeGeo = new THREE.CylinderGeometry(0.026, 0.026, h - 0.12, 10);
     const ledHaloGeo = new THREE.CylinderGeometry(0.078, 0.078, h - 0.1, 10);
     const corners: [number, number, number, number, boolean][] = [
       [CABINET.minX - 0.02, CABINET.maxZ + 0.04, 0.07, -0.06, true],
       [CABINET.maxX + 0.02, CABINET.maxZ + 0.04, -0.07, -0.06, true],
-      [CABINET.minX - 0.02, CABINET.minZ - 0.04, 0.07, 0.07, false],
-      [CABINET.maxX + 0.02, CABINET.minZ - 0.04, -0.07, 0.07, false],
+      [CABINET.minX - 0.02, backDepthZ + 0.06, 0.07, 0.06, false],
+      [CABINET.maxX + 0.02, backDepthZ + 0.06, -0.07, 0.06, false],
     ];
     for (const [cx, cz, ox, oz, isFront] of corners) {
       const isRight = cx > 0;
@@ -374,11 +450,19 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
       backRibGeo,
       sideWallGeo,
       sideRibGeo,
+      pilasterGeo,
+      sideGlowGeo,
       rightSillGeo,
       ceilGeo,
+      ceilBeamGeo,
       softboxGeo,
-      softboxMat,
+      softboxMatFront,
+      softboxMatMid,
+      softboxMatRear,
       pitFloorGeo,
+      pitAoGeo,
+      pitAoMat,
+      frontGlassGeo,
       chuteBottomGeo,
       chuteSideGeo,
       chuteFrontWallGeo,
@@ -447,6 +531,26 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
     const crownInnerLed = new THREE.Mesh(crownInnerLedGeo, neonPillarsMat);
     crownInnerLed.position.set(0, CABINET.ceilingY - 0.01, 0);
     group.add(crownInnerLed);
+
+    // Recessed secondary upper tier halo ring (adds unmistakable stepped 3D ceiling depth!)
+    const crownTier2Geo = new THREE.TorusGeometry(tubeRadius * 0.68, 0.016, 10, 48);
+    crownTier2Geo.rotateX(Math.PI / 2);
+    const crownTier2 = new THREE.Mesh(crownTier2Geo, rearNeonMat);
+    crownTier2.position.set(0, CABINET.ceilingY + 0.14, 0);
+    group.add(crownTier2);
+
+    // Grounded contact shadow disc beneath capsule pile on circular pedestal
+    const tubeAoGeo = new THREE.CircleGeometry(1.48, 36);
+    tubeAoGeo.rotateX(-Math.PI / 2);
+    const tubeAoMat = new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+    });
+    const tubeAo = new THREE.Mesh(tubeAoGeo, tubeAoMat);
+    tubeAo.position.set(0.32, CABINET.floorY + 0.006, 0);
+    group.add(tubeAo);
 
     const topCapRingGeo = new THREE.RingGeometry(0.45, tubeRadius - 0.08, 48);
     topCapRingGeo.rotateX(Math.PI / 2);
@@ -518,6 +622,9 @@ export function buildCabinet(mode: DisplayMode = 'holobox'): CabinetRig {
       baseHaloGeo,
       crownOuterGeo,
       crownInnerLedGeo,
+      crownTier2Geo,
+      tubeAoGeo,
+      tubeAoMat,
       topCapRingGeo,
       topCapMat,
       strutGeo,

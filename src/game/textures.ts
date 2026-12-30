@@ -286,7 +286,56 @@ export function createCabinetWallTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Receding matte side-wall texture with front-to-back depth gradient & perspective guide ribs.
+ * Ultra-subtle diagonal brushed glass sheen for the front window plane —
+ * creates unmistakable foreground glass plane vs recessed interior depth on 2D screens.
+ */
+export function createFrontGlassSheenTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+
+  // Faint diagonal studio reflection across upper-left glass corner
+  ctx.save();
+  ctx.translate(w * 0.28, h * 0.25);
+  ctx.rotate(-0.52);
+  const g1 = ctx.createLinearGradient(-160, 0, 160, 0);
+  g1.addColorStop(0, 'rgba(255, 240, 246, 0)');
+  g1.addColorStop(0.42, 'rgba(255, 240, 246, 0.055)');
+  g1.addColorStop(0.5, 'rgba(255, 255, 255, 0.095)');
+  g1.addColorStop(0.58, 'rgba(255, 240, 246, 0.045)');
+  g1.addColorStop(1, 'rgba(255, 240, 246, 0)');
+  ctx.fillStyle = g1;
+  ctx.fillRect(-160, -420, 320, 840);
+
+  // Thin secondary edge reflection streak
+  const g2 = ctx.createLinearGradient(180, 0, 225, 0);
+  g2.addColorStop(0, 'rgba(255, 240, 246, 0)');
+  g2.addColorStop(0.5, 'rgba(255, 245, 250, 0.06)');
+  g2.addColorStop(1, 'rgba(255, 240, 246, 0)');
+  ctx.fillStyle = g2;
+  ctx.fillRect(180, -420, 45, 840);
+  ctx.restore();
+
+  // Crisp subtle edge vignette right along glass perimeter
+  const edge = 36;
+  const topE = ctx.createLinearGradient(0, 0, 0, edge);
+  topE.addColorStop(0, 'rgba(0,0,0,0.22)');
+  topE.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = topE;
+  ctx.fillRect(0, 0, w, edge);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Receding matte side-wall texture with steep front-to-back luminance falloff
+ * and strong perspective guide lines pointing directly toward the deep rear vanishing point.
  */
 export function createSideWallDepthTexture(flipU = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -294,50 +343,61 @@ export function createSideWallDepthTexture(flipU = false): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
+  // Steep front-to-back depth gradient (noticeably brighter near front glass, deep shadow at back wall!)
   const depthGrad = ctx.createLinearGradient(flipU ? 512 : 0, 0, flipU ? 0 : 512, 0);
-  depthGrad.addColorStop(0, '#0a060f');
-  depthGrad.addColorStop(0.55, '#170d1e');
-  depthGrad.addColorStop(1, '#22132b');
+  depthGrad.addColorStop(0, '#07040b');
+  depthGrad.addColorStop(0.35, '#130b1a');
+  depthGrad.addColorStop(0.72, '#22142d');
+  depthGrad.addColorStop(1, '#311d3f');
   ctx.fillStyle = depthGrad;
   ctx.fillRect(0, 0, 512, 512);
 
+  // Perspective-guiding horizontal architectural channels
   for (let i = 1; i <= 7; i++) {
     const y = Math.round((i / 8) * 512);
-    ctx.strokeStyle = 'rgba(4, 2, 8, 0.65)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(3, 1, 6, 0.78)';
+    ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(512, y);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255, 128, 162, 0.09)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255, 165, 195, 0.16)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(0, y + 2);
-    ctx.lineTo(512, y + 2);
+    ctx.moveTo(0, y + 3);
+    ctx.lineTo(512, y + 3);
     ctx.stroke();
   }
 
-  for (const x of [170, 342]) {
-    ctx.strokeStyle = 'rgba(4, 2, 8, 0.56)';
-    ctx.lineWidth = 2.5;
+  // Vertical bay columns stepping deeper into Z
+  for (const x of [128, 256, 384]) {
+    ctx.strokeStyle = 'rgba(3, 1, 6, 0.72)';
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, 512);
     ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 145, 180, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 2, 0);
+    ctx.lineTo(x + 2, 512);
+    ctx.stroke();
   }
 
-  const aoTop = ctx.createLinearGradient(0, 0, 0, 84);
-  aoTop.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+  const aoTop = ctx.createLinearGradient(0, 0, 0, 96);
+  aoTop.addColorStop(0, 'rgba(0, 0, 0, 0.78)');
   aoTop.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = aoTop;
-  ctx.fillRect(0, 0, 512, 84);
+  ctx.fillRect(0, 0, 512, 96);
 
-  const aoBot = ctx.createLinearGradient(0, 512, 0, 396);
-  aoBot.addColorStop(0, 'rgba(0, 0, 0, 0.86)');
+  const aoBot = ctx.createLinearGradient(0, 512, 0, 386);
+  aoBot.addColorStop(0, 'rgba(0, 0, 0, 0.90)');
   aoBot.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = aoBot;
-  ctx.fillRect(0, 396, 512, 116);
+  ctx.fillRect(0, 386, 512, 126);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
