@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Cyber Claw — Admin Panel</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2318181b'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ffffff'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/admin.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div>
+            <h1>Cyber Claw Admin</h1>
+            <p>Manage gift probabilities, card artwork, and pit physics</p>
+          </div>
+          <nav class="route-nav" aria-label="App Routes">
+            <a class="nav-pill" href="/" target="_blank" rel="noopener">Main Screen (/)</a>
+            <a class="nav-pill" href="/touch" target="_blank" rel="noopener">Touch Mode (/touch)</a>
+            <a class="nav-pill" href="/controller" target="_blank" rel="noopener">Controller (/controller)</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="container">
+        <!-- Remote Room Sync Bar (Optional: push live updates to another screen/device) -->
+        <section class="card sync-card">
+          <div class="sync-info">
+            <span class="sync-dot" id="sync-dot"></span>
+            <div>
+              <strong>Live Cabinet Sync</strong>
+              <p id="sync-desc">Auto-syncs to open tabs on this device. Enter a Room Code to push live to another screen.</p>
+            </div>
+          </div>
+          <div class="sync-form">
+            <input
+              id="room-input"
+              class="text-input room-input"
+              type="text"
+              maxlength="10"
+              placeholder="Room (e.g. A7K2)"
+              aria-label="Remote Room Code"
+            />
+            <button id="btn-connect-room" class="btn-secondary" type="button">Connect</button>
+          </div>
+        </section>
+
+        <!-- Balls & Claw Physics -->
+        <section class="card">
+          <div class="card-head">
+            <h2>Balls &amp; Claw Mechanics</h2>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <div class="field-label">
+                <label for="adm-ball-count">Total Balls in Pit</label>
+                <strong id="adm-ball-count-val">52 balls</strong>
+              </div>
+              <input id="adm-ball-count" class="slider" type="range" min="20" max="70" step="1" value="52" />
+            </div>
+
+            <div class="field">
+              <div class="field-label">
+                <label for="adm-ball-size">Ball Size</label>
+                <strong id="adm-ball-size-val">Normal (0.24)</strong>
+              </div>
+              <input id="adm-ball-size" class="slider" type="range" min="0.19" max="0.27" step="0.005" value="0.235" />
+            </div>
+
+            <div class="field">
+              <div class="field-label">
+                <label for="adm-grip">Claw Grip / Win Strength</label>
+                <strong id="adm-grip-val">82%</strong>
+              </div>
+              <input id="adm-grip" class="slider" type="range" min="0" max="100" step="1" value="82" />
+            </div>
+
+            <label class="toggle-field">
+              <div>
+                <strong>Unlimited Free Play</strong>
+                <span>Auto-refills plays so guests never run out</span>
+              </div>
+              <input id="adm-freeplay" type="checkbox" checked />
+            </label>
+          </div>
+        </section>
+
+        <!-- Gift Possibilities & Custom Card Images -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Gift Possibilities &amp; Card Artwork</h2>
+              <p class="card-sub">Set any slider to 0 to disable a gift. Pit balls spawn proportionally to these percentages.</p>
+            </div>
+            <div class="presets">
+              <button id="adm-preset-balanced" class="btn-chip" type="button">Balanced</button>
+              <button id="adm-preset-equal" class="btn-chip" type="button">Equal %</button>
+              <button id="adm-preset-jackpot" class="btn-chip" type="button">VIP Boost</button>
+            </div>
+          </div>
+
+          <div class="gift-list" id="admin-gift-list"></div>
+        </section>
+      </main>
+
+      <footer class="action-bar">
+        <div class="action-bar-inner">
+          <span class="save-status" id="save-status">Ready</span>
+          <div class="action-btns">
+            <button id="adm-reset" class="btn-danger" type="button">Reset Defaults</button>
+            <button id="adm-shuffle" class="btn-secondary" type="button">Shuffle Pit</button>
+            <button id="adm-apply" class="btn-primary" type="button">Apply &amp; Respawn Balls</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/adminPage.ts"></script>
+  </body>
+</html>

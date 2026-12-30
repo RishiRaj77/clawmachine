@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Cyber Claw — Phone Remote</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23081a28'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%2316c76d'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/controller.css" />
+  </head>
+  <body>
+    <main class="pad">
+      <header class="pad-header">
+        <div class="pad-top-row">
+          <div class="pad-status">
+            <span class="led" id="conn-led"></span>
+            <span id="conn-text">Connecting…</span>
+            <span class="room-tag" id="room-tag">----</span>
+          </div>
+
+          <input
+            id="player-name"
+            class="name-input"
+            type="text"
+            maxlength="20"
+            value="Player"
+            placeholder="Your Name"
+            aria-label="Player Name"
+          />
+        </div>
+
+        <!-- Full Cabinet Remote Control Bar -->
+        <div class="pad-remote-bar">
+          <button id="btn-cam" class="chip-btn" type="button">View: Front</button>
+          <button id="btn-audio" class="chip-btn" type="button">Sound: On</button>
+          <button id="btn-credits" class="chip-btn accent" type="button">+5 Plays</button>
+          <button id="btn-qr" class="chip-btn" type="button">QR</button>
+          <button id="btn-wallet" class="chip-btn" type="button">Prizes (<span id="wallet-count">0</span>)</button>
+        </div>
+      </header>
+
+      <section class="pad-body">
+        <!-- Left Analog Thumbstick -->
+        <div class="stick-wrap" id="stick-zone" aria-label="Move Claw Joystick">
+          <div class="stick-base">
+            <span class="arrow n">▲</span>
+            <span class="arrow s">▼</span>
+            <span class="arrow w">◀</span>
+            <span class="arrow e">▶</span>
+            <div class="stick-cap" id="stick-cap"></div>
+          </div>
+          <span class="pad-caption">MOVE CLAW</span>
+        </div>
+
+        <!-- Center Status Readout -->
+        <div class="pad-readout">
+          <div class="phase-readout" id="phase-readout">READY</div>
+          <div class="sub-readout" id="sub-readout">Steer claw, then tap GRAB</div>
+        </div>
+
+        <!-- Right Action Cluster: Dedicated UP / DOWN Winch + Big Green GRAB -->
+        <div class="action-cluster">
+          <div class="winch-col" aria-label="Raise or Lower Claw">
+            <button class="winch-pad-btn" id="btn-up" type="button">
+              <span class="w-ico">▲</span>
+              <span>UP</span>
+            </button>
+            <button class="winch-pad-btn down" id="btn-down" type="button">
+              <span class="w-ico">▼</span>
+              <span>DOWN</span>
+            </button>
+          </div>
+
+          <div class="grab-wrap">
+            <button class="big-grab" id="btn-grab" type="button">
+              <span id="grab-label">GRAB</span>
+            </button>
+            <span class="pad-caption">CLAMP / DROP</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Claim Code Win Sheet on Phone -->
+      <section class="sheet" id="win-sheet" aria-hidden="true">
+        <div class="sheet-card">
+          <div class="sheet-top">
+            <span class="won-tag">PRIZE UNLOCKED</span>
+            <button class="sheet-close" id="sheet-close" type="button">✕</button>
+          </div>
+          <div class="sheet-voucher-wrap" id="sheet-voucher-wrap">
+            <img id="sheet-voucher" class="sheet-voucher" alt="Prize Voucher" />
+            <div class="sheet-vo" id="sheet-vo">
+              <span class="sheet-vo-badge">PRIZE VOUCHER</span>
+              <div class="sheet-vo-copy">
+                <strong id="sheet-vo-title"></strong>
+                <span id="sheet-vo-sub"></span>
+              </div>
+            </div>
+          </div>
+          <h2 id="sheet-prize">OpenTune Pro Earbuds</h2>
+          <div class="code-box">
+            <span>YOUR CLAIM CODE</span>
+            <strong id="sheet-code">CLW-XXXXXX</strong>
+          </div>
+          <button class="sheet-cta" id="sheet-play-again" type="button">Play Again</button>
+        </div>
+      </section>
+
+      <!-- Prizes Wallet Sheet -->
+      <section class="sheet" id="wallet-sheet" aria-hidden="true">
+        <div class="sheet-card">
+          <div class="sheet-top">
+            <span class="won-tag">YOUR CLAIM CODES</span>
+            <button class="sheet-close" id="wallet-close" type="button">✕</button>
+          </div>
+          <ul class="wallet-list" id="wallet-list">
+            <li class="wallet-empty">Win a capsule to see your claim codes here.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/controller.ts"></script>
+  </body>
+</html>

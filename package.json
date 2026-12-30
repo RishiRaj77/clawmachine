@@ -1,0 +1,27 @@
+{
+  "name": "cyber-claw-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host --port 8080",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.14.0",
+    "peerjs": "^1.5.5",
+    "qrcode": "^1.5.4",
+    "three": "^0.187.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.1",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0"
+  }
+}

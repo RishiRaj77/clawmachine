@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Cyber Claw 3D — Touch Screen Mode</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23081a28'/%3E%3Ccircle cx='32' cy='22' r='8' fill='%2300e5ff'/%3E%3Cpath d='M32 6v10M24 28c-8 6-10 18-4 26M40 28c8 6 10 18 4 26M32 30v22' stroke='%23d8e4ef' stroke-width='4.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="touch-mode">
+    <div id="app">
+      <div class="cabinet-shell">
+        <!-- 3D Claw Machine Stage -->
+        <div id="stage" aria-label="3D Claw Machine Stage"></div>
+
+        <!-- Low-Opacity Full Screen Button ONLY -->
+        <button class="fs-only-btn" id="btn-fullscreen" type="button" title="Toggle Full Screen (F)" aria-label="Toggle Full Screen" aria-pressed="false">
+          <svg id="fs-icon-enter" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+          <svg id="fs-icon-exit" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+          </svg>
+        </button>
+
+        <!-- Subtle Status Toast -->
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+        <!-- Dedicated Multi-Touch Controls Deck -->
+        <footer class="touch-deck" id="touch-deck" aria-label="Touch Screen Controls">
+          <div class="t-stick-zone" id="t-stick-zone" aria-label="Move Claw Joystick">
+            <div class="t-stick-ring">
+              <span class="t-dir up">▲</span>
+              <span class="t-dir down">▼</span>
+              <span class="t-dir left">◀</span>
+              <span class="t-dir right">▶</span>
+              <div class="t-stick-knob" id="t-stick-knob"></div>
+            </div>
+          </div>
+
+          <div class="t-mid-stack">
+            <div class="t-winch-pair">
+              <button class="t-winch-btn" id="t-btn-up" type="button">▲ UP</button>
+              <button class="t-winch-btn down" id="t-btn-down" type="button">▼ DN</button>
+            </div>
+            <button class="t-cam-btn" id="t-btn-cam" type="button">View: Front</button>
+          </div>
+
+          <button class="t-grab-btn" id="t-btn-grab" type="button">
+            <span id="t-grab-text">GRAB</span>
+          </button>
+        </footer>
+
+        <!-- Clean Floating Matte-White Prize Reveal Modal -->
+        <section class="reveal-overlay" id="reveal-overlay" aria-hidden="true" role="dialog" aria-modal="true">
+          <div class="reveal-card" data-reveal-card>
+            <div class="reveal-confetti" data-reveal-confetti aria-hidden="true"></div>
+
+            <div class="reveal-stage">
+              <div class="voucher-frame" data-voucher-frame>
+                <img data-voucher-img src="" alt="Prize Voucher" />
+                <div class="voucher-overlay" data-voucher-overlay>
+                  <div class="vo-top">
+                    <span class="vo-badge">PRIZE VOUCHER</span>
+                    <span class="vo-rarity" data-vo-rarity>EPIC</span>
+                  </div>
+                  <div class="vo-copy">
+                    <strong data-vo-title>OpenTune Pro Earbuds</strong>
+                    <span data-vo-sub>Wireless Spatial Audio</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="reveal-capsule" data-reveal-capsule>
+                <div class="cap-half cap-top" data-cap-top></div>
+                <div class="cap-crack"></div>
+                <div class="cap-half cap-bottom" data-cap-bottom></div>
+              </div>
+            </div>
+
+            <div class="reveal-details">
+              <div class="reveal-meta-row">
+                <span class="reveal-player" data-player-tag>Player · P1</span>
+                <span class="reveal-rarity" data-rarity-pill>EPIC</span>
+              </div>
+              <h2 class="reveal-heading">Congratulations!</h2>
+              <p class="reveal-prize-name" data-prize-title>OpenTune Pro Earbuds</p>
+              <p class="reveal-prize-sub" data-prize-sub>Wireless Spatial Audio</p>
+
+              <div class="claim-ticket">
+                <span class="claim-label">CLAIM CODE</span>
+                <strong data-claim-code>CLW-8F3K9A</strong>
+              </div>
+
+              <p class="reveal-sub" data-phone-hint>Present this claim code at the prize desk</p>
+              <button class="reveal-cta" type="button" data-reveal-dismiss>Play Again</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script type="module" src="/src/touch.ts"></script>
+  </body>
+</html>
